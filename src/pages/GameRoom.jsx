@@ -7,6 +7,7 @@ import { Hand } from 'pokersolver';
 import { TITLE_TYPE_STYLE, HERO_SEASONS, HEROES } from '../data/heroes';
 import { useAppearance } from '../context/AppearanceContext';
 import AppearancePanel from '../components/AppearancePanel';
+import SeatInteractions from '../components/SeatInteractions';
 
 // ── Speech synthesis: pre-load voices for mobile (Huawei/Android) ──
 let _cachedVoice = null;
@@ -74,6 +75,10 @@ const PHASE_LABELS = {
   waiting: '等待中', preflop: '翻牌前', flop: '翻牌', turn: '转牌', river: '河牌', showdown: '摊牌',
 };
 const AVATARS = ['🐯','🦁','🐻','🐼','🐨','🦊','🐺','🐸','🐮','🐷'];
+
+function playerDisplayName(player) {
+  return (player.heroId && HEROES.find(hero => hero.id === player.heroId)?.name) || player.nickname;
+}
 
 function getPlayerHero(player) {
   if (player.heroId) {
@@ -203,6 +208,8 @@ function CommunityCards({ cards }) {
 
 // ── Main component ─────────────────────────────────────────────
 export default function GameRoom() {
+  const interactionRoot = useRef(null);
+  const [interactionTargetId, setInteractionTargetId] = useState(null);
   const { roomId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -654,7 +661,7 @@ export default function GameRoom() {
 
   return (
     <div className="game-room-shell">
-      <div className="game-room-stage">
+      <div className="game-room-stage" ref={interactionRoot}>
 
         {/* ── Background image (full screen) ── */}
         <img src={themeConfig.img} alt="" style={{
@@ -739,6 +746,7 @@ export default function GameRoom() {
               onExtendTime={() => socket.emit('extendTime', { roomId })}
               tauntBubbles={tauntBubbles}
               onMyAvatarClick={() => setShowTauntPicker(true)}
+              onOtherAvatarClick={setInteractionTargetId}
               actionBadges={actionBadges}
               raisePopups={raisePopups}
               theme={themeConfig}
@@ -1015,7 +1023,7 @@ export default function GameRoom() {
               {canChoosePreAction && (
                 <div className="game-room-pre-actions">
                   <div className="game-room-pre-action-status">
-                    <span>等待 {currentPlayer?.nickname || '其他玩家'}</span>
+                    <span>等待 {(currentPlayer && playerDisplayName(currentPlayer)) || '其他玩家'}</span>
                     {timerInfo && countdown > 0 && <span>{countdown}s</span>}
                   </div>
                   <div className="game-room-pre-action-options">
@@ -1057,7 +1065,7 @@ export default function GameRoom() {
                 const allInRunout = room.autoRunningBoard
                   || room.players.filter(p => !p.folded && p.chips > 0).length === 0;
                 if (allInRunout) return <span style={{ color: '#fbbf24', fontSize: 13 }}>♠ 自动开牌中...</span>;
-                if (cur) return <span style={{ color: 'rgba(255,255,255,0.45)', fontSize: 13 }}>等待 {cur.nickname}{timerInfo && countdown > 0 ? ` · ${countdown}s` : ''}</span>;
+                if (cur) return <span style={{ color: 'rgba(255,255,255,0.45)', fontSize: 13 }}>等待 {playerDisplayName(cur)}{timerInfo && countdown > 0 ? ` · ${countdown}s` : ''}</span>;
                 return null;
               })()}
 
@@ -1156,8 +1164,12 @@ export default function GameRoom() {
         )}
 
         {room.phase === 'waiting' && (
-          <WaitingRoom room={room} isHost={isHost} mySocketId={mySocketId} roomId={roomId} theme={themeConfig} />
+          <WaitingRoom room={room} isHost={isHost} mySocketId={mySocketId} roomId={roomId} theme={themeConfig} onOtherAvatarClick={setInteractionTargetId} />
         )}
+
+        <SeatInteractions room={room} mySocketId={mySocketId}
+          target={room.players.find(player => player.socketId === interactionTargetId)}
+          onClose={() => setInteractionTargetId(null)} root={interactionRoot} displayName={playerDisplayName} />
 
         {showScoreboard && (
           <Scoreboard room={room} mySocketId={mySocketId} onClose={() => setShowScoreboard(false)} theme={themeConfig} />
@@ -1197,7 +1209,7 @@ const presetBtn = {
 };
 
 // ── Poker table: only player avatars, no CSS oval ──────────────
-function PokerTable({ room, mySocketId, timerInfo, countdown, isMyTurn, onExtendTime, tauntBubbles, onMyAvatarClick, actionBadges, raisePopups, theme, settlementData, cardReveals }) {
+function PokerTable({ room, mySocketId, timerInfo, countdown, isMyTurn, onExtendTime, tauntBubbles, onMyAvatarClick, onOtherAvatarClick, actionBadges, raisePopups, theme, settlementData, cardReveals }) {
   const n = room.players.length;
   const myIdx = room.players.findIndex(p => p.socketId === mySocketId);
   const orderedPlayers = myIdx >= 0
@@ -1232,7 +1244,7 @@ function PokerTable({ room, mySocketId, timerInfo, countdown, isMyTurn, onExtend
             isMyTurn={isMyTurn}
             onExtendTime={onExtendTime}
             bubble={tauntBubbles?.[player.socketId]}
-            onAvatarClick={isMe ? onMyAvatarClick : null}
+            onAvatarClick={isMe ? onMyAvatarClick : () => onOtherAvatarClick(player.socketId)}
             actionBadge={actionBadges?.[player.socketId]}
             raisePopup={raisePopups?.[player.socketId]}
             theme={theme}
@@ -1309,13 +1321,23 @@ function AvatarTimer({ player, isMe, posStyle, isCurrentTurn, posLabel, blindLab
 
           <div
             className="game-room-avatar-name"
-            title={player.nickname}
+            title={playerDisplayName(player)}
             style={{ color: isFolded ? 'rgba(255,255,255,0.38)' : '#fff' }}
           >
-            {player.nickname}
+            {playerDisplayName(player)}
           </div>
 
           <div
+            data-player-avatar={player.socketId}
+            role="button"
+            tabIndex={0}
+            aria-label={isMe ? "自己的表情" : "与" + playerDisplayName(player) + "互动"}
+            onKeyDown={event => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onAvatarClick();
+              }
+            }}
             onClick={onAvatarClick}
             style={{
               width: sz, height: sz, borderRadius: '50%', overflow: 'hidden',
@@ -1539,7 +1561,7 @@ function Scoreboard({ room, mySocketId, onClose, theme }) {
                   <span style={{ fontWeight: 700, color: rank === 0 ? '#f0d060' : 'rgba(255,255,255,0.35)', fontSize: 14, flexShrink: 0 }}>#{rank + 1}</span>
                   <img src={getPlayerHero(p).img} alt="" style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.nickname}</div>
+                    <div style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{playerDisplayName(p)}</div>
                     {p.stats?.handsPlayed > 0 && (
                       <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.38)' }}>
                         {p.stats.wins}胜/{p.stats.handsPlayed}局 · 胜率{Math.round(p.stats.wins / p.stats.handsPlayed * 100)}%
@@ -1957,7 +1979,7 @@ function SettlementScreen({
 }
 
 // ── Waiting room overlay ───────────────────────────────────────
-function WaitingRoom({ room, isHost, mySocketId, roomId, theme }) {
+function WaitingRoom({ room, isHost, mySocketId, roomId, theme, onOtherAvatarClick }) {
   const [showHeroPicker, setShowHeroPicker] = useState(false);
   const [heroTakenMsg, setHeroTakenMsg] = useState(false);
   const [shareFeedback, setShareFeedback] = useState('');
@@ -2095,14 +2117,18 @@ function WaitingRoom({ room, isHost, mySocketId, roomId, theme }) {
                 border: '1px solid rgba(255,255,255,0.06)',
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <img src={hero.img} alt={hero.name} style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+                  <button type="button" data-player-avatar={p.socketId} disabled={p.socketId === mySocketId}
+                    aria-label={playerDisplayName(p)} onClick={() => onOtherAvatarClick(p.socketId)}
+                    style={{ padding: 0, border: 0, background: "none", flexShrink: 0 }}>
+                    <img src={hero.img} alt="" style={{ width: 34, height: 34, borderRadius: "50%", objectFit: "cover" }} />
+                  </button>
                   <div>
                     <div style={{ fontSize: 14 }}>
-                      {p.nickname}
+                      {playerDisplayName(p)}
                       {p.socketId === mySocketId && <span style={{ color: '#f0d060', fontSize: 11 }}> (我)</span>}
                     </div>
                     <div style={{ fontSize: 11, color: p.heroId ? '#f0d060' : 'rgba(255,255,255,0.28)' }}>
-                      {hero.name}{!p.heroId && ' (随机)'}
+                      {p.heroId ? p.nickname : hero.name + ' (随机)'}
                     </div>
                   </div>
                 </div>

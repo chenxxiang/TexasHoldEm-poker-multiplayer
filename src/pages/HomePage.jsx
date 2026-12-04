@@ -41,7 +41,7 @@ function HeroPicker({ selectedHeroId, onSelect, onClose }) {
             <div key={season} style={{ marginBottom: 18 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
                 <span style={{
-                  background: SEASON_COLORS[season], color: '#0a0f1a',
+                  background: SEASON_COLORS[season] || '#f0d060', color: '#0a0f1a',
                   fontWeight: 900, fontSize: 11, padding: '2px 10px', borderRadius: 8,
                 }}>{season}</span>
                 <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.08)' }} />

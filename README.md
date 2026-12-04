@@ -114,3 +114,5 @@ npm start
 </div>
 
 <hr/>
+
+Tom Dwan 头像照片由 Casino Connection 拍摄，采用 [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)。游戏头像为方形裁切版本。[原图](https://commons.wikimedia.org/wiki/File:Tom_Dwan.jpg)

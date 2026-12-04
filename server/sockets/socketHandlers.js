@@ -1,3 +1,4 @@
+const registerSeatInteractions = require('./seatInteractions');
 const RoomManager = require('../game/roomManager');
 const TimerManager = require('../timerManager');
 const { calculateSidePots, splitPotAmount } = require('../game/pots');
@@ -208,6 +209,9 @@ module.exports = (io, socket) => {
     player.readyStatus = 'spectating';
     broadcastToEach(io, room, 'gameStateUpdate');
   });
+
+  registerSeatInteractions({ io, socket, onPayload, roomManager,
+    broadcast: room => broadcastToEach(io, room, 'gameStateUpdate') });
 
   onPayload('selectHero', ({ roomId, heroId }) => {
     const room = roomManager.getRoom(roomId);

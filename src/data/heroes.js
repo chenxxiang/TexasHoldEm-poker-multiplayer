@@ -10,7 +10,8 @@ export const HERO_SEASONS = [
     heroes: [
       { id: '保龙大帝',        name: '醉牌-天龙',  img: '/heroes/保龙大帝.png',        title: '苍穹龙尊', titleType: '尊号', desc: '朝翔九霄，镇压四方，龙威震天地。' },
       { id: '撸哥',           name: '卢震',  img: '/heroes/撸哥.png',            title: '雷渊震尊', titleType: '尊号', desc: '雷法通玄，震慑八荒，一声轰鸣动九渊。' },
-      { id: '陈少钧',          name: '陈少钧', img: '/heroes/陈少钧.png',          title: '玉衡天君', titleType: '尊号', desc: '少年持衡，权衡天地，执掌乾坤正道。' },
+      { id: '陈少钧',          name: '陈少钧', img: '/heroes/chen-shaojun.jpg',          title: '玉衡天君', titleType: '尊号', desc: '少年持衡，权衡天地，执掌乾坤正道。' },
+      { id: '陈骁恒', name: '陈骁恒', img: '/heroes/chen-xiaoheng.jpg' },
       { id: '翔总',            name: '专杀必赢-陈翔',  img: '/heroes/翔总.png',            title: '御风剑仙', titleType: '仙号', desc: '踏剑御风，凌空而翔，剑气贯日月。' },
       { id: '思婷',            name: '偷鸡达人-思婷',  img: '/heroes/思婷.png',            title: '霜华仙子', titleType: '仙号', desc: '思若幽兰，姿若霜华，清冷绝尘世间。' },
       { id: '标桑',            name: '代码蹲子-阿标',  img: '/heroes/阿标.png',            title: '玄风游客', titleType: '道号', desc: '来去无踪，身似浮云，随风而游四海。' },
@@ -28,7 +29,20 @@ export const HERO_SEASONS = [
       { id: '？？',  name: '？？',  img: '/heroes/？？.png' },
       { id: '？？？', name: '？？？', img: '/heroes/？？？.png' },
       { id: '陈许之', name: '陈许之', img: '/heroes/陈许之.jpg' },
-      { id: '陈骁恒', name: '陈骁恒', img: '/heroes/陈骁恒.jpg' },
+    ],
+  },
+  {
+    season: '高额牌桌',
+    heroes: [
+      { id: 'tan-xuan', name: '谭轩', img: '/heroes/tan-xuan.png' },
+      { id: 'tom-dwan', name: '毒王', img: '/heroes/tom-dwan.png' },
+      { id: 'st-wang', name: 'ST Wang', img: '/heroes/st-wang.png' },
+      { id: 'rui-cao', name: '曹睿', img: '/heroes/rui-cao.png' },
+      { id: 'aaron-zang', name: '臧书奴', img: '/heroes/aaron-zang.png' },
+      { id: 'britney', name: '小甜甜', img: '/heroes/britney.png' },
+      { id: 'jje', name: 'JJE', img: '/heroes/jje.png' },
+      { id: 'elton-tsang', name: 'Elton Tsang', img: '/heroes/elton-tsang.png' },
+      { id: 'danny-tang', name: 'Danny Tang', img: '/heroes/danny-tang.png' },
     ],
   },
 ];
