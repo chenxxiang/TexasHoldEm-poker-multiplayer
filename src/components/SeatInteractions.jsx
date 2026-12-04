@@ -7,33 +7,78 @@ const THROWS = {
 };
 const MAX_EFFECTS = 6;
 
-function playThrow(root, ids, item) {
+const IMPACTS = {
+  tomato: ['💥', '#ff594f'], bomb: ['💥', '#ffb444'], poop: ['💨', '#bd8454'],
+  egg: ['✨', '#fff0a0'], rose: ['💖', '#ff75af'], rocket: ['🔥', '#ff773a'],
+};
+
+function playThrow(root, [senderId, targetId], item) {
   const emoji = THROWS[item]?.[0];
   if (!root || !emoji || root.querySelectorAll('.poker-projectile').length >= MAX_EFFECTS) return;
   const avatars = [...root.querySelectorAll('[data-player-avatar]')];
-  const positions = ids.map(id => avatars.find(node => node.dataset.playerAvatar === id)?.getBoundingClientRect());
-  if (positions.some(position => !position)) return;
-  const [from, to] = positions;
-  const origin = root.getBoundingClientRect();
-  const dx = to.left + to.width / 2 - from.left - from.width / 2;
-  const dy = to.top + to.height / 2 - from.top - from.height / 2;
+  const sender = avatars.find(node => node.dataset.playerAvatar === senderId);
+  const target = avatars.find(node => node.dataset.playerAvatar === targetId);
+  if (!sender || !target) return;
+
+  const center = node => {
+    const bounds = node.getBoundingClientRect();
+    return { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 };
+  };
+  const from = center(sender);
+  const to = center(target);
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const effect = document.createElement('span');
   effect.className = 'poker-projectile';
   effect.setAttribute('aria-hidden', 'true');
   effect.textContent = emoji;
-  effect.style.left = (reduced ? to.left + to.width / 2 : from.left + from.width / 2) - origin.left + 'px';
-  effect.style.top = (reduced ? to.top + to.height / 2 : from.top + from.height / 2) - origin.top + 'px';
+  function position(point) {
+    const origin = root.getBoundingClientRect();
+    effect.style.left = point.x - origin.left + 'px';
+    effect.style.top = point.y - origin.top + 'px';
+  }
+  position(from);
   root.append(effect);
-  const animation = effect.animate(reduced ? [
-    { opacity: 1 }, { opacity: 0 },
-  ] : [
-    { transform: 'translate(-50%, -50%) scale(.65)' },
-    { transform: 'translate(calc(-50% + ' + dx * .5 + 'px), calc(-50% + ' + (dy * .5 - 36) + 'px)) rotate(160deg)', offset: .5 },
-    { transform: 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) scale(1.35)', offset: .82 },
-    { transform: 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) scale(.8)', opacity: 0 },
-  ], { duration: reduced ? 230 : 650, easing: 'ease-out' });
-  animation.finished.then(() => effect.remove(), () => effect.remove());
+
+  function impact() {
+    if (!target.isConnected || !effect.isConnected) {
+      effect.remove();
+      return;
+    }
+    position(center(target));
+    const [burst, color] = IMPACTS[item];
+    effect.classList.add('poker-projectile-impact');
+    effect.style.setProperty('--impact-color', color);
+    effect.textContent = burst;
+    if (!reduced) {
+      target.animate([
+        { translate: '0 0' }, { translate: '-5px 0' }, { translate: '5px 0' },
+        { translate: '-3px 0' }, { translate: '0 0' },
+      ], { duration: 230 });
+    }
+    const animation = effect.animate(reduced ? [
+      { opacity: 1 }, { opacity: 0 },
+    ] : [
+      { scale: '.65', opacity: 1 },
+      { scale: '1.18', opacity: 1, offset: .35 },
+      { scale: '1.55', opacity: 0 },
+    ], { duration: reduced ? 240 : 360, easing: 'ease-out' });
+    animation.finished.then(() => effect.remove(), () => effect.remove());
+  }
+
+  if (reduced) {
+    impact();
+    return;
+  }
+
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const arc = Math.min(72, 32 + Math.hypot(dx, dy) * .13);
+  const animation = effect.animate([
+    { transform: 'translate(0, 0) scale(.8)' },
+    { transform: 'translate(' + dx * .5 + 'px, ' + (dy * .5 - arc) + 'px) rotate(24deg) scale(1.08)', offset: .5 },
+    { transform: 'translate(' + dx + 'px, ' + dy + 'px) rotate(-8deg) scale(1.22)' },
+  ], { duration: 520, easing: 'ease-in-out' });
+  animation.finished.then(impact, () => effect.remove());
 }
 
 export default function SeatInteractions({ room, mySocketId, target, onClose, root, displayName }) {

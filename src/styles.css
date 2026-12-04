@@ -559,9 +559,20 @@ body {
   position: absolute;
   z-index: 160;
   pointer-events: none;
-  font-size: 30px;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin: -29px 0 0 -29px;
+  font-size: 46px;
   line-height: 1;
   will-change: transform, opacity;
+}
+.poker-projectile-impact {
+  border: 3px solid var(--impact-color);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--impact-color) 24%, transparent);
+  box-shadow: 0 0 14px var(--impact-color);
 }
 .poker-seat-overlay {
   position: fixed;
