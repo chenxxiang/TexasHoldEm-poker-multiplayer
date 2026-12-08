@@ -1,5 +1,6 @@
 const { createDeck, shuffle, dealHands, drawCards } = require('./deck');
 const fs = require('fs');
+const { parseMode, beginModeHand } = require('./gameModes');
 const path = require('path');
 
 const PERSIST_FILE = path.join(__dirname, '../../data/rooms.json');
@@ -48,6 +49,8 @@ class RoomManager {
       data[roomId] = {
         roomId,
         settings: room.settings,
+        pendingGameMode: room.pendingGameMode,
+        squidRound: room.squidRound,
         dealerIndex: room.dealerIndex || 0,
         handHistory: (room.handHistory || []).slice(-5),
         players: room.players.map(p => ({
@@ -78,10 +81,13 @@ class RoomManager {
           hostSocketId: '',
           settings: {
             ...saved.settings,
+            gameMode: parseMode(saved.settings?.gameMode) || parseMode(),
             initialChips: saved.settings?.initialChips ?? DEFAULT_INITIAL_CHIPS,
             smallBlind: FIXED_SMALL_BLIND,
             maxRebuyAmount: saved.settings?.maxRebuyAmount ?? DEFAULT_MAX_REBUY_AMOUNT,
           },
+          pendingGameMode: saved.pendingGameMode ? parseMode(saved.pendingGameMode) : null,
+          squidRound: saved.squidRound || null,
           players: (saved.players || []).map(p => ({
             ...this._defaultPlayerFields(),
             nickname: p.nickname,
@@ -127,6 +133,7 @@ class RoomManager {
         smallBlind: FIXED_SMALL_BLIND,
         maxRebuyAmount,
         actionTime: settings.actionTime || 20,
+        gameMode: parseMode(settings.gameMode) || parseMode(),
       },
       players: [{
         socketId,
@@ -246,6 +253,7 @@ class RoomManager {
     console.log('[startGame] playingPlayers:', playingPlayers.length, 'statuses:', room.players.map(p => p.status));
     if (playingPlayers.length < 2) return { error: 'NOT_ENOUGH_PLAYERS' };
 
+    beginModeHand(room);
     room._handId = (room._handId || 0) + 1;
 
     const n = room.players.length;
@@ -399,7 +407,7 @@ class RoomManager {
 
   getRoomBySocket(socketId) {
     for (const room of this.rooms.values()) {
-      if (room.players.find(p => p.socketId === socketId)) return room;
+      if (room.players.some(p => p.socketId === socketId && !p.disconnected)) return room;
     }
     return null;
   }

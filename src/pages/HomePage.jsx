@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { socket } from '../context/SocketContext';
 import { TITLE_TYPE_STYLE, HERO_SEASONS } from '../data/heroes';
+import { GameModeFields, modeSettingsValid } from '../components/GameModes';
 import { useAppearance } from '../context/AppearanceContext';
 import AppearancePanel from '../components/AppearancePanel';
 
@@ -148,6 +149,7 @@ export default function HomePage() {
   const [selectedHeroId, setSelectedHeroId] = useState(() => localStorage.getItem('poker_hero') || '');
   const [showHeroPicker, setShowHeroPicker] = useState(false);
   const [showAppearance, setShowAppearance] = useState(false);
+  const [gameMode, setGameMode] = useState({ kind: "classic" });
   const { deck, background } = useAppearance();
   const [roomCode, setRoomCode] = useState('');
   const [initialChips, setInitialChips] = useState(150);
@@ -195,13 +197,14 @@ export default function HomePage() {
   const handleCreate = () => {
     const nickname = selectedHero?.name || '';
     if (!nickname) { setError('请先选择一位英雄'); return; }
+    if (!modeSettingsValid(gameMode)) { setError('请输入有效的模式参数'); return; }
     if (initialChips < 100) { setError('初始筹码至少100'); return; }
     setError('');
     setLoading(true);
     localStorage.setItem('poker_nickname', nickname);
     socket.emit('createRoom', {
       nickname,
-      settings: { initialChips, smallBlind, maxRebuyAmount: maxRebuy, actionTime },
+      settings: { initialChips, smallBlind, maxRebuyAmount: maxRebuy, actionTime, gameMode },
     });
   };
 
@@ -334,6 +337,7 @@ export default function HomePage() {
                     onChange={e => setActionTime(Number(e.target.value))} />
                 </div>
               </div>
+              <GameModeFields value={gameMode} onChange={setGameMode} disabled={loading} />
               <p className="text-gold/40 text-xs text-center">
                 大盲注 {smallBlind * 2} | 初始筹码 {initialChips} | 时限 {actionTime}s
               </p>

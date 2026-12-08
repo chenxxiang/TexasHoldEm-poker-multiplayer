@@ -1,5 +1,6 @@
 const registerSeatInteractions = require('./seatInteractions');
 const RoomManager = require('../game/roomManager');
+const { parseMode, settleMode, proposeMode, voteMode, syncModeVote, cancelModeVote } = require('../game/gameModes');
 const TimerManager = require('../timerManager');
 const { calculateSidePots, splitPotAmount } = require('../game/pots');
 
@@ -20,7 +21,9 @@ module.exports = (io, socket) => {
 
   // ── 创建房间 ──────────────────────────────────────────────
   onPayload('createRoom', ({ nickname, settings }) => {
-    if (!nickname || !settings) { socket.emit('error', { code: 'INVALID_PARAMS' }); return; }
+    if (!nickname || !settings || !parseMode(settings.gameMode)
+      || (settings.initialChips != null && (!Number.isSafeInteger(settings.initialChips)
+        || settings.initialChips <= 0 || settings.initialChips > 1000000000))) { socket.emit('error', { code: 'INVALID_PARAMS' }); return; }
     const room = roomManager.createRoom(socket.id, nickname, settings);
     socket.join(room.roomId);
     socket.emit('roomCreated', { roomId: room.roomId, room: sanitizeRoom(room, socket.id) });
@@ -32,6 +35,13 @@ module.exports = (io, socket) => {
     if (result.error) { socket.emit('joinError', { code: result.error }); return; }
 
     socket.join(roomId);
+
+    if (result.room.modeVote) {
+      const previous = result.room.modeVote;
+      if (!result.reconnected) cancelModeVote(result.room, '有人加入房间，请重新发起投票。');
+      else syncModeVote(result.room);
+      if (previous !== result.room.modeVote) broadcastToEach(io, result.room, 'gameStateUpdate');
+    }
 
     if (result.reconnected) {
       const room = result.room;
@@ -213,6 +223,34 @@ module.exports = (io, socket) => {
   registerSeatInteractions({ io, socket, onPayload, roomManager,
     broadcast: room => broadcastToEach(io, room, 'gameStateUpdate') });
 
+  onPayload('proposeGameMode', ({ roomId, mode }) => {
+    const room = roomManager.getRoom(roomId);
+    if (!room) return;
+    const message = proposeMode(room, socket.id, mode);
+    if (message) {
+      socket.emit('gameModeError', { message });
+      return;
+    }
+    const vote = room.modeVote;
+    if (vote) {
+      setTimeout(() => {
+        if (room.modeVote?.id !== vote.id) return;
+        syncModeVote(room, vote.expiresAt);
+        broadcastToEach(io, room, 'gameStateUpdate');
+      }, Math.max(0, vote.expiresAt - Date.now())).unref();
+    } else roomManager.saveToDisk();
+    broadcastToEach(io, room, 'gameStateUpdate');
+  });
+
+  onPayload('voteGameMode', ({ roomId, id, accepted }) => {
+    const room = roomManager.getRoom(roomId);
+    if (!room || !room.players.some(player => player.socketId === socket.id)) return;
+    const previous = room.modeVote;
+    voteMode(room, socket.id, id, accepted);
+    if (previous && !room.modeVote) roomManager.saveToDisk();
+    if (previous) broadcastToEach(io, room, 'gameStateUpdate');
+  });
+
   onPayload('selectHero', ({ roomId, heroId }) => {
     const room = roomManager.getRoom(roomId);
     if (!room) return;
@@ -254,15 +292,23 @@ module.exports = (io, socket) => {
   });
 
   // ── 断线处理 ──────────────────────────────────────────────
-  socket.on('disconnect', () => {
-    const room = roomManager.getRoomBySocket(socket.id);
+  socket.on('disconnect', () => markPlayerDisconnected(roomManager.getRoomBySocket(socket.id)));
+  onPayload('leaveTable', ({ roomId }) => {
+    const room = roomManager.getRoom(roomId);
+    if (!room?.players.some(player => player.socketId === socket.id && !player.disconnected)) return;
+    socket.leave(roomId);
+    markPlayerDisconnected(room);
+  });
+
+  function markPlayerDisconnected(room) {
     if (!room) return;
 
     const roomId = room.roomId;
     const player = room.players.find(p => p.socketId === socket.id);
-    if (!player) return;
+    if (!player || player.disconnected) return;
 
     player.disconnected = true;
+    syncModeVote(room);
 
     if (room.players.every(p => p.disconnected)) {
       if (room._settlementTimeout) {
@@ -285,7 +331,7 @@ module.exports = (io, socket) => {
       if (player.readyStatus === 'pending') player.readyStatus = 'spectating';
       checkAllReadyAndStart(roomId);
     }
-  });
+  }
 
   // ─────────────────────────────────────────────────────────
   // 游戏流程核心逻辑
@@ -600,6 +646,12 @@ module.exports = (io, socket) => {
         p.stats.wins += 1;
       }
     });
+    room.modeResult = settleMode(room, potBreakdown);
+    const modeDelta = new Map();
+    for (const { from, to, amount } of room.modeResult?.transfers || []) {
+      modeDelta.set(from, (modeDelta.get(from) || 0) - amount);
+      modeDelta.set(to, (modeDelta.get(to) || 0) + amount);
+    }
     room.pot = 0;
     room.phase = 'settlement';
     room.players.forEach(p => {
@@ -610,7 +662,7 @@ module.exports = (io, socket) => {
       return {
         socketId: p.socketId,
         nickname: p.nickname,
-        delta: p.won - (p.totalBet || 0),
+        delta: p.won - (p.totalBet || 0) + (modeDelta.get(p.nickname) || 0),
         handName: handNames.get(p) || null,
       };
     });
@@ -689,12 +741,14 @@ module.exports = (io, socket) => {
   // ── 工具函数 ──────────────────────────────────────────────
 
   function broadcastToEach(io, room, event, extra = {}) {
+    syncModeVote(room);
     for (const player of room.players) {
       io.to(player.socketId).emit(event, { room: sanitizeRoom(room, player.socketId), ...extra });
     }
   }
 
   function sanitizeRoom(room, viewerSocketId) {
+    syncModeVote(room);
     const publicRoom = { ...room };
     delete publicRoom.deck;
     delete publicRoom._settlementTimeout;

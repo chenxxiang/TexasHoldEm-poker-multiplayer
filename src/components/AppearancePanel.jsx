@@ -19,6 +19,7 @@ export default function AppearancePanel({
   mySocketId,
   myHeroId,
   onSelectHero,
+  children,
 }) {
   const { deck, background, setDeckId, setBgId } = useAppearance();
 
@@ -52,6 +53,7 @@ export default function AppearancePanel({
         </div>
 
         <div style={{ flex: 1, overflowY: 'auto', padding: '14px 16px 20px' }}>
+          {children}
           {heroes && (
             <Section title="英雄" note="别人选过的不能再选，换了所有人都会看到">
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 10 }}>

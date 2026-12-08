@@ -8,6 +8,7 @@ import { TITLE_TYPE_STYLE, HERO_SEASONS, HEROES } from '../data/heroes';
 import { useAppearance } from '../context/AppearanceContext';
 import AppearancePanel from '../components/AppearancePanel';
 import SeatInteractions from '../components/SeatInteractions';
+import { modeLabel, RoomModeSettings, ModeVoteNotice, ModeSettlement, SquidIcons } from '../components/GameModes';
 
 // ── Speech synthesis: pre-load voices for mobile (Huawei/Android) ──
 let _cachedVoice = null;
@@ -330,6 +331,10 @@ export default function GameRoom() {
     return () => socket.off('connect', onConnect);
   }, [roomId]);
 
+  useEffect(() => () => {
+    if (roomId && socket.connected) socket.emit('leaveTable', { roomId });
+  }, [roomId]);
+
   // Hand hint — must be before any conditional return
   const myHandHint = useMemo(() => {
     if (!me?.holeCards || me.holeCards.length < 2) return null;
@@ -459,6 +464,7 @@ export default function GameRoom() {
         displayCommunityCards: displayCommunityCards || r.communityCards || [],
         actionLog: actionLog || [],
         potBreakdown: potBreakdown || [],
+        modeResult: isReconnect ? null : r.modeResult,
       });
       setSettlementDeadline(deadline);
       setCardReveals({});
@@ -680,7 +686,7 @@ export default function GameRoom() {
 
         {/* ── Top bar ── */}
         <div className="game-room-topbar" style={{
-          position: 'absolute', top: 0, left: 0, right: 0, height: 44, zIndex: 30,
+          position: 'absolute', top: 0, left: 0, right: 0, height: 44, zIndex: room.phase === 'waiting' ? 41 : 30,
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           padding: '0 14px',
         }}>
@@ -689,6 +695,10 @@ export default function GameRoom() {
           </button>
           <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
             <span className="game-room-code">{roomId}</span>
+            <span className="poker-current-mode">
+              {modeLabel(room.settings.gameMode)}
+              {room.settings.gameMode?.kind === 'squid' && ' 🤖 ' + (room.squidRound?.distributed || 0) + '/' + room.settings.gameMode.count}
+            </span>
             <span className="game-room-phase">
               {phaseLabelMap[room.phase]}
             </span>
@@ -1152,7 +1162,9 @@ export default function GameRoom() {
           .xf-raise-confirm { animation: xf-glow-raise-confirm 1s ease-in-out infinite; }
         `}</style>
 
-        {isSettlementPhase && <WinnerPopup settlementData={settlementData} />}
+        {isSettlementPhase && !settlementData?.modeResult && <WinnerPopup settlementData={settlementData} />}
+        <ModeSettlement root={interactionRoot} settlementData={settlementData} />
+        <ModeVoteNotice room={room} mySocketId={mySocketId} />
 
         {showTauntPicker && (
           <TauntPicker
@@ -1186,7 +1198,9 @@ export default function GameRoom() {
             myHeroId={me?.heroId}
             onSelectHero={(heroId) => socket.emit('selectHero', { roomId, heroId })}
             onClose={() => setShowAppearance(false)}
-          />
+          >
+            <RoomModeSettings key={JSON.stringify(room.settings.gameMode)} room={room} mySocketId={mySocketId} />
+          </AppearancePanel>
         )}
 
       </div>
@@ -1216,6 +1230,7 @@ function PokerTable({ room, mySocketId, timerInfo, countdown, isMyTurn, onExtend
     ? [...room.players.slice(myIdx), ...room.players.slice(0, myIdx)]
     : room.players;
   const seats = getSeatPositions(orderedPlayers.length);
+  const squidCounts = new Map(room.squidRound?.entries.map(row => [row.nickname, row.count]));
 
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 20 }}>
@@ -1229,6 +1244,8 @@ function PokerTable({ room, mySocketId, timerInfo, countdown, isMyTurn, onExtend
           <AvatarTimer
             key={player.socketId}
             player={player}
+            squidCount={squidCounts.get(player.nickname)}
+            squidAlign={pos.x > 65 ? "left" : "right"}
             isMe={isMe}
             posStyle={{
               position: 'absolute',
@@ -1258,7 +1275,7 @@ function PokerTable({ room, mySocketId, timerInfo, countdown, isMyTurn, onExtend
 }
 
 // ── Avatar with timer ring ─────────────────────────────────────
-function AvatarTimer({ player, isMe, posStyle, isCurrentTurn, posLabel, blindLabel, avatarIdx, timerInfo, countdown, isMyTurn, onExtendTime, bubble, onAvatarClick, actionBadge, raisePopup, theme, settlementResult, revealedCards }) {
+function AvatarTimer({ player, squidCount, squidAlign, isMe, posStyle, isCurrentTurn, posLabel, blindLabel, avatarIdx, timerInfo, countdown, isMyTurn, onExtendTime, bubble, onAvatarClick, actionBadge, raisePopup, theme, settlementResult, revealedCards }) {
   const CIRCUMFERENCE = 2 * Math.PI * 20;
   const duration = timerInfo?.duration || 20;
   const dashOffset = CIRCUMFERENCE * (1 - (isCurrentTurn && countdown > 0 ? countdown / duration : 0));
@@ -1290,7 +1307,7 @@ function AvatarTimer({ player, isMe, posStyle, isCurrentTurn, posLabel, blindLab
   const isSettlementWinner = settlementDelta > 0;
 
   return (
-    <div style={posStyle}>
+    <div style={posStyle} data-table-player>
       <div style={{
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5,
         opacity: isGrayed ? 0.32 : 1,
@@ -1321,6 +1338,7 @@ function AvatarTimer({ player, isMe, posStyle, isCurrentTurn, posLabel, blindLab
 
           <div
             data-player-avatar={player.socketId}
+            data-player-nickname={player.nickname}
             role="button"
             tabIndex={0}
             aria-label={isMe ? "自己的表情" : "与" + playerDisplayName(player) + "互动"}
@@ -1370,6 +1388,7 @@ function AvatarTimer({ player, isMe, posStyle, isCurrentTurn, posLabel, blindLab
             </div>
           )}
 
+          <SquidIcons count={squidCount} align={squidAlign} />
           {(avatarPositionLabel || blindLabel) && (
             <div className="game-room-avatar-badges">
               {avatarPositionLabel && (

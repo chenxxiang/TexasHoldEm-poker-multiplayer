@@ -646,3 +646,79 @@ body {
   color: #fff;
   pointer-events: none;
 }
+.poker-mode-fields, .poker-mode-field, .poker-mode-settings {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.poker-mode-settings {
+  margin-bottom: 18px;
+  padding: 12px;
+  border: 1px solid #735d38;
+  border-radius: 12px;
+  color: #f8e9bf;
+}
+.poker-mode-fields input, .poker-mode-fields select,
+.poker-mode-settings button, .poker-mode-vote button {
+  padding: 7px 10px;
+  color: #f8e9bf;
+  background: #233047;
+  border: 1px solid #695935;
+  border-radius: 7px;
+}
+.poker-mode-fields option { color: #f8e9bf; background: #233047; }
+.poker-mode-settings button:disabled, .poker-mode-fields:disabled { opacity: .6; }
+.poker-current-mode { color: #f4d584; font-size: 10px; font-weight: 800; white-space: nowrap; }
+.poker-mode-vote, .poker-mode-result {
+  position: absolute;
+  z-index: 81;
+  left: 50%;
+  top: 48px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  width: max-content;
+  padding: 8px 12px;
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  color: #f9e8b6;
+  background: #182035;
+  border: 1px solid #ba9347;
+  border-radius: 10px;
+  font-size: 12px;
+  box-shadow: 0 3px 18px #0007;
+}
+.poker-mode-vote-actions, .poker-mode-winner { display: flex; gap: 6px; align-items: center; justify-content: center; }
+.poker-mode-result {
+  z-index: 57;
+  top: 22%;
+  pointer-events: none;
+  animation: poker-mode-result-in .28s ease-out both;
+}
+@keyframes poker-mode-result-in {
+  from { opacity: 0; scale: .7; }
+  to { opacity: 1; scale: 1; }
+}
+.poker-squid-icons {
+  position: absolute;
+  top: 10px;
+  left: calc(100% - 2px);
+  display: grid;
+  grid-template-columns: repeat(5, 11px);
+  font-size: 10px;
+  line-height: 11px;
+  pointer-events: none;
+}
+.poker-squid-icons.is-left { right: calc(100% - 2px); left: auto; }
+.poker-mode-effects { position: absolute; inset: 0; z-index: 58; pointer-events: none; }
+.poker-mode-coin, .poker-mode-chip-delta { position: absolute; font-weight: 900; will-change: transform, opacity; }
+.poker-mode-coin { font-size: 22px; opacity: 0; }
+.poker-mode-chip-delta {
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  font-size: 19px;
+  text-shadow: 0 1px 4px #000, 0 1px 6px #000;
+}
+.poker-mode-chip-delta.is-credit { color: #8afa9f; }
+.poker-mode-chip-delta.is-debit { color: #ff8585; }
+@media (prefers-reduced-motion: reduce) { .poker-mode-result { animation: none; } }
