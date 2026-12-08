@@ -114,33 +114,47 @@ body {
   text-shadow: 0 1px 4px #000;
 }
 
-.game-room-avatar-name {
-  position: absolute;
-  top: -5px;
-  left: -15px;
+.game-room-avatar-identity {
+  position: relative;
   z-index: 4;
-  box-sizing: border-box;
-  max-width: calc(100% - 8px);
-  overflow: hidden;
-  padding: 2px 5px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.62);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1.1;
-  pointer-events: none;
-  text-align: center;
-  text-overflow: ellipsis;
-  text-shadow: 0 1px 2px #000;
-  white-space: nowrap;
-}
-
-.game-room-player-name-spacer {
-  width: 1px;
+  width: 0;
   height: 14px;
   flex-shrink: 0;
+  pointer-events: none;
+}
+
+.game-room-avatar-name,
+.game-room-avatar-title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  text-align: center;
+  white-space: nowrap;
+  font-weight: 800;
+}
+
+.game-room-avatar-name {
+  top: -1px;
+  max-width: 88px;
+  overflow: hidden;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.72);
+  font-size: 11px;
+  line-height: 13px;
+  text-overflow: ellipsis;
+}
+
+.game-room-avatar-title {
+  bottom: 100%;
+  padding: 1px 5px;
+  border: 1px solid #d5af58;
+  border-radius: 9px;
+  background: #282011;
+  color: #ffe29a;
+  font-size: 9px;
+  line-height: 10px;
 }
 
 .game-room-player-position {

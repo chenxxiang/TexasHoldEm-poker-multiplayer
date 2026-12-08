@@ -1320,14 +1320,6 @@ function AvatarTimer({ player, isMe, posStyle, isCurrentTurn, posLabel, blindLab
           {isAllin && !actionBadge && !bubble && !raisePopup && <AllInBadge theme={theme} />}
 
           <div
-            className="game-room-avatar-name"
-            title={playerDisplayName(player)}
-            style={{ color: isFolded ? 'rgba(255,255,255,0.38)' : '#fff' }}
-          >
-            {playerDisplayName(player)}
-          </div>
-
-          <div
             data-player-avatar={player.socketId}
             role="button"
             tabIndex={0}
@@ -1401,7 +1393,13 @@ function AvatarTimer({ player, isMe, posStyle, isCurrentTurn, posLabel, blindLab
           )}
         </div>
 
-        <div className="game-room-player-name-spacer" aria-hidden="true" />
+        <div className="game-room-avatar-identity">
+          {player.heroId && hero.badge && <span className="game-room-avatar-title">{hero.badge}</span>}
+          <span className="game-room-avatar-name" title={playerDisplayName(player)}
+            style={{ color: isFolded ? 'rgba(255,255,255,0.38)' : '#fff' }}>
+            {playerDisplayName(player)}
+          </span>
+        </div>
 
         {settlementResult && (
           <div style={{
