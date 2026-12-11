@@ -737,18 +737,19 @@ body {
   --table-safe-top: env(safe-area-inset-top, 0px);
   --table-safe-bottom: env(safe-area-inset-bottom, 0px);
 }
+.game-room-shell.is-landscape-table { overflow: hidden; }
 @media (orientation: portrait) {
   .is-landscape-table .game-room-stage {
     inset: auto;
     left: 50%;
     top: 50%;
-    width: 100dvh;
-    height: 100dvw;
-    transform: translate(-50%, -50%) rotate(90deg);
-    --table-safe-left: env(safe-area-inset-top, 0px);
-    --table-safe-right: env(safe-area-inset-bottom, 0px);
-    --table-safe-top: env(safe-area-inset-right, 0px);
-    --table-safe-bottom: env(safe-area-inset-left, 0px);
+    width: 844px;
+    height: 390px;
+    transform: translate(-50%, -50%) scale(var(--portrait-table-fit, .45));
+    --table-safe-left: 0px;
+    --table-safe-right: 0px;
+    --table-safe-top: 0px;
+    --table-safe-bottom: 0px;
   }
 }
 

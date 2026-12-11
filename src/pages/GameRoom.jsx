@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { socket } from '../context/SocketContext';
 import Card from '../components/Card';
@@ -242,6 +242,18 @@ export default function GameRoom() {
   const navigate = useNavigate();
 
   const [room, setRoom] = useState(location.state?.room || null);
+  const landscape = room?.settings?.tableUI === 'landscape';
+  useLayoutEffect(() => {
+    const stage = interactionRoot.current;
+    if (!landscape || !stage) return;
+    const shell = stage.parentElement;
+    const fit = () => stage.style.setProperty('--portrait-table-fit',
+      Math.min(shell.clientWidth / 844, shell.clientHeight / 390));
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(shell);
+    return () => observer.disconnect();
+  }, [landscape]);
   const [timerInfo, setTimerInfo] = useState(null);
   const [countdown, setCountdown] = useState(0);
   const [message, setMessage] = useState('');
@@ -697,7 +709,6 @@ export default function GameRoom() {
     showdown: '摊牌',
   };
 
-  const landscape = room.settings.tableUI === 'landscape';
   const tableDeckId = landscape && appearance.deck.id === 'legacy' ? 'landscape' : undefined;
 
   return (
