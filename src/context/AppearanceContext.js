@@ -7,7 +7,7 @@ import { DEFAULT_BG, getBackground } from '../data/backgrounds';
 // room with a different deck in their hands. Card.jsx reads the deck straight off this
 // context, which keeps the skin out of the props of every component that renders a card.
 
-const STORAGE = { deck: 'poker_deck', bg: 'poker_bg' };
+const STORAGE = { deck: 'poker_deck', bg: 'poker_bg', layout: 'poker_table_layout' };
 
 function read(key, fallback) {
   try {
@@ -28,13 +28,22 @@ function write(key, value) {
 const AppearanceContext = createContext({
   deck: getDeck(DEFAULT_DECK),
   background: getBackground(DEFAULT_BG),
+  layout: 'landscape',
+  setLayout: () => {},
   setDeckId: () => {},
   setBgId: () => {},
 });
 
 export function AppearanceProvider({ children }) {
   const [deckId, setDeckIdState] = useState(() => read(STORAGE.deck, DEFAULT_DECK));
+  const [layout, setLayoutState] = useState(() => read(STORAGE.layout, 'landscape') === 'legacy' ? 'legacy' : 'landscape');
   const [bgId, setBgIdState] = useState(() => read(STORAGE.bg, DEFAULT_BG));
+
+  const setLayout = useCallback((id) => {
+    if (id !== 'legacy' && id !== 'landscape') return;
+    setLayoutState(id);
+    write(STORAGE.layout, id);
+  }, []);
 
   const setDeckId = useCallback((id) => {
     setDeckIdState(id);
@@ -50,6 +59,8 @@ export function AppearanceProvider({ children }) {
   const value = {
     deck: getDeck(deckId),
     background: getBackground(bgId),
+    layout,
+    setLayout,
     setDeckId,
     setBgId,
   };

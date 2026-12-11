@@ -17,8 +17,14 @@ const SEATS = [
   [BOTTOM, LEFT, TOP_LEFT, TOP_RIGHT, RIGHT, BOTTOM_RIGHT],
 ];
 
+const EXTRA_SEATS = [
+  { x: 13, y: 72 }, { x: 7, y: 50 }, { x: 12, y: 28 }, { x: 32, y: 24 },
+  { x: 63, y: 24 }, { x: 80, y: 28 }, { x: 84, y: 50 }, { x: 80, y: 72 },
+  { x: 58, y: 76 }, { x: 35, y: 76 },
+];
+
 export function landscapeSeats(count) {
-  return SEATS[count - 1] || SEATS[5];
+  return SEATS[count - 1] || EXTRA_SEATS.slice(0, count);
 }
 
 export function LandscapeScenery() {

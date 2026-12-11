@@ -8,6 +8,10 @@ const DEFAULT_INITIAL_CHIPS = 150;
 const FIXED_SMALL_BLIND = 1;
 const DEFAULT_MAX_REBUY_AMOUNT = 150;
 const tableUI = value => value === 'landscape' ? 'landscape' : 'legacy';
+function roomCapacity(settings) {
+  if (settings?.maxPlayers === 6 || settings?.maxPlayers === 10) return settings.maxPlayers;
+  return settings?.tableUI === 'landscape' ? 6 : 10;
+}
 
 class RoomManager {
   constructor({ persistenceEnabled = process.env.NODE_ENV !== 'test' } = {}) {
@@ -83,6 +87,7 @@ class RoomManager {
           settings: {
             ...saved.settings,
             tableUI: tableUI(saved.settings?.tableUI),
+            maxPlayers: roomCapacity(saved.settings),
             gameMode: parseMode(saved.settings?.gameMode) || parseMode(),
             initialChips: saved.settings?.initialChips ?? DEFAULT_INITIAL_CHIPS,
             smallBlind: FIXED_SMALL_BLIND,
@@ -136,6 +141,7 @@ class RoomManager {
         maxRebuyAmount,
         actionTime: settings.actionTime || 20,
         tableUI: tableUI(settings.tableUI),
+        maxPlayers: roomCapacity(settings),
         gameMode: parseMode(settings.gameMode) || parseMode(),
       },
       players: [{
@@ -194,7 +200,7 @@ class RoomManager {
     }
 
     // New player
-    const capacity = room.settings.tableUI === 'landscape' ? 6 : 10;
+    const capacity = roomCapacity(room.settings);
     if (room.players.length >= capacity) return { error: 'ROOM_FULL' };
 
     const midGame = room.phase !== 'waiting';

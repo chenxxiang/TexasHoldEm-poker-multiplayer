@@ -659,7 +659,7 @@ body {
   color: #f8e9bf;
 }
 .poker-mode-fields input, .poker-mode-fields select,
-.poker-mode-settings button, .poker-mode-vote button {
+.poker-mode-settings select, .poker-mode-settings button, .poker-mode-vote button {
   padding: 7px 10px;
   color: #f8e9bf;
   background: #233047;
@@ -1323,4 +1323,11 @@ body {
 .landscape-card-suit { text-shadow: 0 1px #fff9; }
 @media (prefers-reduced-motion: reduce) {
   .is-landscape-table .game-room-community-card > div { transition: none !important; }
+}
+
+.poker-mode-field > select { color-scheme: dark; }
+.is-landscape-table [data-crowded] [data-table-player] { --game-player-scale: .61; }
+.is-landscape-table [data-crowded] .landscape-player-plaque { width: 94px; }
+@container (max-width: 640px) {
+  .is-landscape-table [data-crowded] [data-table-player] { --game-player-scale: .49; }
 }

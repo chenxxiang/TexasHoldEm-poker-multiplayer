@@ -242,7 +242,8 @@ export default function GameRoom() {
   const navigate = useNavigate();
 
   const [room, setRoom] = useState(location.state?.room || null);
-  const landscape = room?.settings?.tableUI === 'landscape';
+  const appearance = useAppearance();
+  const landscape = appearance.layout === 'landscape' && !!room;
   useLayoutEffect(() => {
     const stage = interactionRoot.current;
     if (!landscape || !stage) return;
@@ -265,7 +266,6 @@ export default function GameRoom() {
   const [dealOrder, setDealOrder] = useState(null);
   const [showScoreboard, setShowScoreboard] = useState(false);
   const [showAppearance, setShowAppearance] = useState(false);
-  const appearance = useAppearance();
   const [showHistory, setShowHistory] = useState(false);
   const [handHistory, setHandHistory] = useState([]);
   const [rebuyError, setRebuyError] = useState('');
@@ -484,11 +484,9 @@ export default function GameRoom() {
       clearQueuedPreAction();
       clearPendingAction();
       setRoom(r);
-      if (r.settings?.tableUI === 'landscape') {
-        const cut = (r.dealerIndex ?? 0) + 1;
-        setDealOrder([...r.players.slice(cut), ...r.players.slice(0, cut)]
-          .filter(p => p.holeCards?.length === 2).map(p => p.socketId));
-      }
+      const cut = (r.dealerIndex ?? 0) + 1;
+      setDealOrder([...r.players.slice(cut), ...r.players.slice(0, cut)]
+        .filter(p => p.holeCards?.length === 2).map(p => p.socketId));
       setMessage('新一局开始！');
       setShowRaise(false);
       setSettlementData(null);
@@ -713,7 +711,7 @@ export default function GameRoom() {
 
   return (
     <div className={'game-room-shell' + (landscape ? ' is-landscape-table' : '')}>
-      <div className="game-room-stage" ref={interactionRoot}>
+      <div className="game-room-stage" ref={interactionRoot} data-crowded={landscape && room.players.length > 6 ? true : undefined}>
 
         {/* ── Background image (full screen) ── */}
         {landscape ? <LandscapeScenery /> : <img src={themeConfig.img} alt="" style={{
@@ -1264,6 +1262,19 @@ export default function GameRoom() {
             onSelectHero={(heroId) => socket.emit('selectHero', { roomId, heroId })}
             onClose={() => setShowAppearance(false)}
           >
+            <section className="poker-mode-settings">
+              <label className="poker-mode-field">
+                <span>我的牌桌界面</span>
+                <select value={appearance.layout} onChange={event => {
+                  setDealOrder(null);
+                  appearance.setLayout(event.target.value);
+                  setShowAppearance(false);
+                }}>
+                  <option value="landscape">新版横屏</option>
+                  <option value="legacy">旧版竖屏</option>
+                </select>
+              </label>
+            </section>
             <RoomModeSettings key={JSON.stringify(room.settings.gameMode)} room={room} mySocketId={mySocketId} />
           </AppearancePanel>
         )}

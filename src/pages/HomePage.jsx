@@ -149,7 +149,7 @@ export default function HomePage() {
   const [selectedHeroId, setSelectedHeroId] = useState(() => localStorage.getItem('poker_hero') || '');
   const [showHeroPicker, setShowHeroPicker] = useState(false);
   const [showAppearance, setShowAppearance] = useState(false);
-  const [tableUI, setTableUI] = useState('landscape');
+  const [maxPlayers, setMaxPlayers] = useState(6);
   const [gameMode, setGameMode] = useState({ kind: "classic" });
   const { deck, background } = useAppearance();
   const [roomCode, setRoomCode] = useState('');
@@ -205,7 +205,7 @@ export default function HomePage() {
     localStorage.setItem('poker_nickname', nickname);
     socket.emit('createRoom', {
       nickname,
-      settings: { initialChips, smallBlind, maxRebuyAmount: maxRebuy, actionTime, gameMode, tableUI },
+      settings: { initialChips, smallBlind, maxRebuyAmount: maxRebuy, actionTime, gameMode, maxPlayers },
     });
   };
 
@@ -339,10 +339,10 @@ export default function HomePage() {
                 </div>
               </div>
               <label className="poker-mode-field">
-                <span className="text-gold/60 text-xs">牌桌界面</span>
-                <select className={inputCls} value={tableUI} onChange={event => setTableUI(event.target.value)}>
-                  <option value="landscape">新版横屏 · 最多 6 人</option>
-                  <option value="legacy">旧版牌桌</option>
+                <span className="text-gold/60 text-xs">房间人数上限</span>
+                <select className={inputCls} value={maxPlayers} onChange={event => setMaxPlayers(Number(event.target.value))}>
+                  <option value="6">6 人</option>
+                  <option value="10">10 人</option>
                 </select>
               </label>
               <GameModeFields value={gameMode} onChange={setGameMode} disabled={loading} />
