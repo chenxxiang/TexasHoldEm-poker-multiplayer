@@ -7,6 +7,7 @@ const PERSIST_FILE = path.join(__dirname, '../../data/rooms.json');
 const DEFAULT_INITIAL_CHIPS = 150;
 const FIXED_SMALL_BLIND = 1;
 const DEFAULT_MAX_REBUY_AMOUNT = 150;
+const tableUI = value => value === 'landscape' ? 'landscape' : 'legacy';
 
 class RoomManager {
   constructor({ persistenceEnabled = process.env.NODE_ENV !== 'test' } = {}) {
@@ -81,6 +82,7 @@ class RoomManager {
           hostSocketId: '',
           settings: {
             ...saved.settings,
+            tableUI: tableUI(saved.settings?.tableUI),
             gameMode: parseMode(saved.settings?.gameMode) || parseMode(),
             initialChips: saved.settings?.initialChips ?? DEFAULT_INITIAL_CHIPS,
             smallBlind: FIXED_SMALL_BLIND,
@@ -133,6 +135,7 @@ class RoomManager {
         smallBlind: FIXED_SMALL_BLIND,
         maxRebuyAmount,
         actionTime: settings.actionTime || 20,
+        tableUI: tableUI(settings.tableUI),
         gameMode: parseMode(settings.gameMode) || parseMode(),
       },
       players: [{
@@ -191,7 +194,8 @@ class RoomManager {
     }
 
     // New player
-    if (room.players.length >= 10) return { error: 'ROOM_FULL' };
+    const capacity = room.settings.tableUI === 'landscape' ? 6 : 10;
+    if (room.players.length >= capacity) return { error: 'ROOM_FULL' };
 
     const midGame = room.phase !== 'waiting';
     room.players.push({

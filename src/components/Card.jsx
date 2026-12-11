@@ -10,6 +10,7 @@ const SUITS  = ['s', 'h', 'd', 'c'];
 const SUIT_SYMBOLS = { s: '♠', h: '♥', d: '♦', c: '♣' };
 
 const SIZES = {
+  pocket: { w: 18, h: 27, cornerFs: 8, centerFs: 12 },
   xs: { w: 24, h: 34, cornerFs: 9,  centerFs: 14 },
   sm: { w: 34, h: 48, cornerFs: 12, centerFs: 20 },
   md: { w: 50, h: 70, cornerFs: 15, centerFs: 28 },
@@ -21,13 +22,16 @@ const SHADOW = '0 4px 14px rgba(0,0,0,0.45), 0 2px 4px rgba(0,0,0,0.25)';
 
 export default function Card({ card, size = 'md', deckId }) {
   const appearance = useAppearance();
-  const deck = deckId ? getDeck(deckId) : appearance.deck;
+  const tableFace = deckId === 'landscape';
+  const deck = deckId ? getDeck(tableFace ? 'classic' : deckId) : appearance.deck;
   const dims = SIZES[size] || SIZES.md;
 
   const code = typeof card === 'string' ? card : card?.code;
   const col = code ? VALUES.indexOf(code.slice(0, -1)) : -1;
   const row = code ? SUITS.indexOf(code.slice(-1)) : -1;
   const faceDown = col < 0 || row < 0;   // face down, or a code we cannot place
+
+  if (tableFace && !faceDown) return <LandscapeFace {...dims} code={code} />;
 
   if (deck.renderer === 'css') {
     return faceDown ? <LegacyBack {...dims} /> : <LegacyFace {...dims} code={code} />;
@@ -124,6 +128,20 @@ function LegacyFace({ w, h, cornerFs, centerFs, code }) {
       <div style={{ fontSize: cornerFs, fontWeight: 800, lineHeight: 1.1, transform: 'rotate(180deg)', alignSelf: 'flex-end', zIndex: 1 }}>
         {rawValue}
       </div>
+    </div>
+  );
+}
+
+function LandscapeFace({ w, h, code }) {
+  const suit = code.slice(-1);
+  const value = code.slice(0, -1).replace('T', '10');
+  const symbol = SUIT_SYMBOLS[suit];
+  return (
+    <div className={'landscape-card-face' + (suit === 'h' || suit === 'd' ? ' is-red' : '')}
+      aria-label={value + symbol}
+      style={{ width: w, height: h, '--table-rank-size': w * .49 + 'px', '--table-suit-size': w * .77 + 'px' }}>
+      <span className="landscape-card-rank">{value}</span>
+      <span className="landscape-card-suit" aria-hidden="true">{symbol}</span>
     </div>
   );
 }

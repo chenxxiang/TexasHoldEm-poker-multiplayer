@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { socket } from '../context/SocketContext';
+import { centerInLayer } from '../helpers/tableCoordinates';
 
 const THROWS = {
   tomato: ['🍅', '番茄'], bomb: ['💣', '炸弹'], poop: ['💩', '便便'],
@@ -20,10 +21,7 @@ function playThrow(root, [senderId, targetId], item) {
   const target = avatars.find(node => node.dataset.playerAvatar === targetId);
   if (!sender || !target) return;
 
-  const center = node => {
-    const bounds = node.getBoundingClientRect();
-    return { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 };
-  };
+  const center = node => centerInLayer(node, root);
   const from = center(sender);
   const to = center(target);
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -32,9 +30,8 @@ function playThrow(root, [senderId, targetId], item) {
   effect.setAttribute('aria-hidden', 'true');
   effect.textContent = emoji;
   function position(point) {
-    const origin = root.getBoundingClientRect();
-    effect.style.left = point.x - origin.left + 'px';
-    effect.style.top = point.y - origin.top + 'px';
+    effect.style.left = point.x + 'px';
+    effect.style.top = point.y + 'px';
   }
   position(from);
   root.append(effect);

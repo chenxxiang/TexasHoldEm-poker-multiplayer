@@ -149,6 +149,7 @@ export default function HomePage() {
   const [selectedHeroId, setSelectedHeroId] = useState(() => localStorage.getItem('poker_hero') || '');
   const [showHeroPicker, setShowHeroPicker] = useState(false);
   const [showAppearance, setShowAppearance] = useState(false);
+  const [tableUI, setTableUI] = useState('landscape');
   const [gameMode, setGameMode] = useState({ kind: "classic" });
   const { deck, background } = useAppearance();
   const [roomCode, setRoomCode] = useState('');
@@ -204,7 +205,7 @@ export default function HomePage() {
     localStorage.setItem('poker_nickname', nickname);
     socket.emit('createRoom', {
       nickname,
-      settings: { initialChips, smallBlind, maxRebuyAmount: maxRebuy, actionTime, gameMode },
+      settings: { initialChips, smallBlind, maxRebuyAmount: maxRebuy, actionTime, gameMode, tableUI },
     });
   };
 
@@ -337,6 +338,13 @@ export default function HomePage() {
                     onChange={e => setActionTime(Number(e.target.value))} />
                 </div>
               </div>
+              <label className="poker-mode-field">
+                <span className="text-gold/60 text-xs">牌桌界面</span>
+                <select className={inputCls} value={tableUI} onChange={event => setTableUI(event.target.value)}>
+                  <option value="landscape">新版横屏 · 最多 6 人</option>
+                  <option value="legacy">旧版牌桌</option>
+                </select>
+              </label>
               <GameModeFields value={gameMode} onChange={setGameMode} disabled={loading} />
               <p className="text-gold/40 text-xs text-center">
                 大盲注 {smallBlind * 2} | 初始筹码 {initialChips} | 时限 {actionTime}s

@@ -722,3 +722,604 @@ body {
 .poker-mode-chip-delta.is-credit { color: #8afa9f; }
 .poker-mode-chip-delta.is-debit { color: #ff8585; }
 @media (prefers-reduced-motion: reduce) { .poker-mode-result { animation: none; } }
+
+/* The room-selected layout uses the same landscape coordinates in either orientation. */
+.is-landscape-table .game-room-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  border: 0;
+  container-type: size;
+  --table-safe-left: env(safe-area-inset-left, 0px);
+  --table-safe-right: env(safe-area-inset-right, 0px);
+  --table-safe-top: env(safe-area-inset-top, 0px);
+  --table-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (orientation: portrait) {
+  .is-landscape-table .game-room-stage {
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    width: 100dvh;
+    height: 100dvw;
+    transform: translate(-50%, -50%) rotate(90deg);
+    --table-safe-left: env(safe-area-inset-top, 0px);
+    --table-safe-right: env(safe-area-inset-bottom, 0px);
+    --table-safe-top: env(safe-area-inset-right, 0px);
+    --table-safe-bottom: env(safe-area-inset-left, 0px);
+  }
+}
+
+.landscape-scenery {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #090e1a center / 100% 100% no-repeat;
+}
+.landscape-felt {
+  position: absolute;
+  inset: 42% 6.5% 15%;
+  border: clamp(6px, 1.55cqh, 16px) solid #141b2c;
+  border-radius: 22% / 52%;
+  background: radial-gradient(ellipse at 48% 40%, #174c8d, #0a2b57 68%, #061b36);
+  box-shadow: 0 0 0 1px #ba9252, 0 5px 0 #080a12, 0 8px 0 #70502d,
+    0 13px 24px #000a, inset 0 0 26px #0008, inset 0 0 0 1px #91bdf133;
+}
+.landscape-felt::after {
+  position: absolute;
+  content: '';
+  inset: 7%;
+  border: 1px solid #a7ccff2c;
+  border-radius: inherit;
+}
+.is-landscape-table .game-room-topbar {
+  height: calc(36px + var(--table-safe-top)) !important;
+  padding: var(--table-safe-top) max(12px, var(--table-safe-right)) 0 max(12px, var(--table-safe-left)) !important;
+  background: linear-gradient(#040710ed, #050a1690);
+  backdrop-filter: none;
+}
+.landscape-fullscreen, .landscape-table-tools button {
+  border: 1px solid #b68d4e;
+  border-radius: 9px;
+  padding: 5px 9px;
+  background: #101c30;
+  color: #ffe5af;
+  font-size: 12px;
+  font-weight: 700;
+}
+.is-landscape-table .game-room-board-meta {
+  top: 42.5% !important;
+  z-index: 7;
+  gap: 4px;
+}
+.is-landscape-table .game-room-board-meta .game-room-hand-hint { display: none; }
+.is-landscape-table .game-room-community {
+  top: 56.5% !important;
+  transform: translate(-50%, -50%) scale(.76) !important;
+}
+.is-landscape-table [data-table-player] {
+  --game-player-scale: .78;
+}
+.is-landscape-table .game-room-player-stats {
+  color: #ffebbb;
+}
+.is-landscape-table .game-room-avatar-name {
+  background: #10182be8;
+}
+.is-landscape-table .game-room-hole-cards {
+  left: 31% !important;
+  bottom: calc(8px + var(--table-safe-bottom)) !important;
+  transform-origin: 50% 100%;
+  scale: none;
+  z-index: 32 !important;
+}
+.is-landscape-table .game-room-hole-cards-inner {
+  gap: 5px;
+  transform: scale(.72);
+  transform-origin: center bottom;
+}
+.is-landscape-table .game-room-action-bar {
+  --game-action-button-height: 38px;
+  left: 40% !important;
+  right: max(10px, var(--table-safe-right)) !important;
+  bottom: var(--table-safe-bottom) !important;
+  height: 58px !important;
+  padding: 0 4px;
+  background: transparent !important;
+  border: 0 !important;
+  gap: 6px !important;
+}
+.is-landscape-table .game-room-action-bar .action-btn {
+  border: 1px solid #be9655 !important;
+  border-radius: 10px;
+  font-size: clamp(12px, 2.7cqh, 18px) !important;
+  line-height: 1.12;
+}
+.is-landscape-table .game-room-raise-panel {
+  left: auto !important;
+  right: max(10px, var(--table-safe-right)) !important;
+  bottom: calc(58px + var(--table-safe-bottom)) !important;
+  width: min(36%, 310px);
+  max-height: calc(100% - 102px);
+  overflow: auto;
+  padding: 10px;
+  z-index: 35 !important;
+}
+.landscape-table-tools {
+  position: absolute;
+  z-index: 34;
+  bottom: calc(11px + var(--table-safe-bottom));
+  left: max(12px, var(--table-safe-left));
+}
+.is-landscape-table .game-room-table-message {
+  bottom: 18% !important;
+  z-index: 32 !important;
+  max-width: 40%;
+  text-align: center;
+  pointer-events: none;
+}
+.is-landscape-table .game-room-table-message > div { white-space: normal; font-size: 11px !important; }
+.is-landscape-table .waiting-room-overlay {
+  padding: calc(42px + var(--table-safe-top)) max(12px, var(--table-safe-right)) calc(8px + var(--table-safe-bottom)) max(12px, var(--table-safe-left));
+  background: #020611ae;
+}
+.is-landscape-table .waiting-room-panel { max-height: 100%; }
+.is-landscape-table .game-room-taunt-panel {
+  left: max(12px, var(--table-safe-left)) !important;
+  right: auto !important;
+  bottom: calc(48px + var(--table-safe-bottom)) !important;
+  width: min(320px, 37%);
+  max-height: calc(100% - 94px);
+  overflow: auto;
+  border: 1px solid #9a773b;
+  border-radius: 12px !important;
+  padding: 8px !important;
+}
+.is-landscape-table .game-room-taunt-panel button {
+  font-size: clamp(11px, 3.4cqh, 19px) !important;
+  padding: 5px !important;
+}
+.is-landscape-table .poker-seat-overlay {
+  position: absolute;
+  place-items: center start;
+  padding-left: max(12px, var(--table-safe-left));
+  background: #0002;
+}
+.is-landscape-table .poker-seat-panel {
+  width: min(260px, 37%);
+  max-height: 92%;
+  overflow: auto;
+}
+.is-landscape-table .poker-seat-panel button { min-height: 31px; }
+.is-landscape-table .poker-mode-result { top: 15%; }
+@container (min-height: 460px) {
+  .is-landscape-table .game-room-community { transform: translate(-50%, -50%) !important; }
+  .is-landscape-table [data-table-player] { --game-player-scale: 1; }
+  .is-landscape-table .game-room-hole-cards-inner { transform: scale(1); }
+}
+@container (max-height: 340px) {
+  .is-landscape-table [data-table-player] { --game-player-scale: .66; }
+  .is-landscape-table .game-room-community { transform: translate(-50%, -50%) scale(.7) !important; }
+  .is-landscape-table .game-room-hole-cards-inner { transform: scale(.63); }
+}
+
+.is-landscape-table .game-room-action-bar .action-btn {
+  flex: 1 !important;
+  background: linear-gradient(180deg, #555fd1 0%, #313d9b 52%, #202968 100%) !important;
+  border: 1px solid #8793ef !important;
+  border-radius: 7px;
+  box-shadow: inset 0 1px #c0c8ff6b, 0 3px 0 #151d52, 0 5px 8px #0008 !important;
+  color: #f0f3ff;
+  text-shadow: 0 1px 2px #15194f !important;
+}
+.is-landscape-table .game-room-action-bar .action-btn:disabled {
+  opacity: .58 !important;
+  cursor: default;
+}
+.landscape-action-wait {
+  display: grid;
+  position: relative;
+  width: 100%;
+  gap: 3px;
+}
+.landscape-action-wait > span {
+  position: absolute;
+  bottom: calc(100% + 3px);
+  inset-inline: 0;
+  text-align: center;
+  color: #cad2ec;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.landscape-action-wait-buttons { display: flex; gap: 6px; }
+.landscape-action-wait-buttons .action-btn {
+  height: var(--game-action-button-height);
+  font-weight: 700;
+}
+.is-landscape-table .landscape-felt {
+  inset: 34% 3% 14%;
+  border: 0;
+  border-radius: 0;
+  background: center / 100% 100% no-repeat;
+  box-shadow: none;
+}
+.is-landscape-table .landscape-felt::after { content: none; }
+.is-landscape-table [data-table-player] .game-room-avatar-name {
+  background: linear-gradient(100deg, #162b4d, #0b1427);
+  border: 1px solid #c6a165aa;
+  border-radius: 5px;
+  padding: 2px 7px;
+}
+.is-landscape-table [data-table-player] .game-room-avatar-title {
+  background: linear-gradient(#66492a, #24190e);
+}
+.is-landscape-table .game-room-player-chips {
+  background: #0b1427;
+  border: 1px solid #b7965d83;
+  padding-inline: 6px;
+}
+@container (min-width: 690px) {
+  .is-landscape-table [data-table-player] .game-room-avatar-identity {
+    position: absolute;
+    top: 52%;
+    left: calc(100% - 5px);
+  }
+  .is-landscape-table [data-table-player] .game-room-avatar-identity > span {
+    left: 0;
+    transform: none;
+  }
+  .is-landscape-table [data-plaque-side="left"] .game-room-avatar-identity {
+    left: 5px;
+  }
+  .is-landscape-table [data-plaque-side="left"] .game-room-avatar-identity > span {
+    left: auto;
+    right: 0;
+  }
+}
+
+.is-landscape-table .landscape-scenery { background-size: 100% 90%; background-position: center top; }
+.is-landscape-table .landscape-felt { inset: 32% 1.6% 13%; }
+.is-landscape-table .game-room-board-meta { top: 40% !important; }
+.is-landscape-table .game-room-community {
+  top: 55% !important;
+  transform: translate(-50%, -50%) scale(.94) !important;
+}
+.is-landscape-table .game-room-hole-cards-inner { transform: scale(.88); }
+
+.landscape-player-plaque {
+  position: absolute;
+  top: 50%;
+  left: calc(100% - 11px);
+  transform: translateY(-50%);
+  width: 100px;
+  min-height: 48px;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  padding: 5px 8px 5px 15px;
+  border: 1px solid #725830;
+  border-radius: 0 14px 14px 0;
+  color: #f6e8cc;
+  background: linear-gradient(115deg, #182941, #070f20);
+  box-shadow: inset 0 1px #ac8a5444, 0 3px 8px #0008;
+  pointer-events: none;
+}
+[data-plaque-side="left"] .landscape-player-plaque {
+  left: auto;
+  right: calc(100% - 11px);
+  padding: 5px 15px 5px 8px;
+  border-radius: 14px 0 0 14px;
+  text-align: right;
+}
+[data-turn="true"] .landscape-player-plaque {
+  border-color: #f5ca73;
+}
+[data-turn="true"][data-plaque-side] [data-player-avatar] {
+  box-shadow: 0 0 0 2px #ffe09a, 0 0 12px #ebaa42 !important;
+}
+.landscape-player-title {
+  position: absolute;
+  bottom: calc(100% - 2px);
+  inset-inline-start: 28px;
+  border-radius: 5px 5px 0 0;
+  border: 1px solid #c29b53;
+  background: #372719;
+  color: #ffe3a1;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  padding: 1px 6px;
+}
+[data-plaque-side="left"] .landscape-player-title { inset-inline-start: auto; inset-inline-end: 8px; }
+.landscape-player-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 800 14px/1.12 system-ui;
+}
+.landscape-player-plaque .game-room-player-chips {
+  border: 0;
+  padding: 0;
+  color: #ffdd8b;
+  background: none;
+  font-size: 13px;
+  line-height: 1;
+}
+.landscape-player-plaque .game-room-player-chips::before { content: '● '; color: #dbae59; }
+.landscape-player-activity {
+  color: #b7c8e8;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.landscape-turn-clock {
+  position: absolute;
+  z-index: 6;
+  bottom: 0;
+  left: 0;
+  min-width: 25px;
+  height: 25px;
+  line-height: 21px;
+  text-align: center;
+  border: 2px solid #ffce69;
+  border-radius: 50%;
+  background: #25170d;
+  color: #ffe2a2;
+  box-shadow: 0 0 7px #ffb746ca;
+  font-size: 15px;
+  font-weight: 900;
+}
+.is-landscape-table .poker-squid-icons {
+  left: 6px;
+  right: auto;
+  top: auto;
+  bottom: -11px;
+}
+@container (max-width: 640px) {
+  .landscape-player-plaque { width: 84px; }
+  .is-landscape-table .game-room-community {
+    transform: translate(-50%, -50%) scale(.82) !important;
+  }
+  .is-landscape-table .game-room-hole-cards-inner { transform: scale(.76); }
+}
+
+.is-landscape-table .landscape-scenery { background-size: 100% 91%; }
+.is-landscape-table .landscape-felt { inset: 29% .7% 13%; }
+.is-landscape-table .game-room-topbar {
+  background: linear-gradient(#090b17d9, #090b1700);
+  box-shadow: none;
+  border-bottom: 0;
+}
+.landscape-room-heading { position: absolute; left: 50%; transform: translateX(-50%); }
+.landscape-room-heading .poker-current-mode {
+  padding: 5px 18px;
+  border: 1px solid #bc9859;
+  border-radius: 7px 18px;
+  background: linear-gradient(165deg, #2c2b35, #080f1e 70%);
+  box-shadow: inset 0 1px #ffd89940, 0 2px 7px #0009;
+  font-size: clamp(11px, 3.2cqh, 18px);
+}
+.landscape-room-heading .game-room-code,
+.landscape-room-heading .game-room-phase { font-size: 10px; white-space: nowrap; }
+.is-landscape-table .landscape-leave-button {
+  padding: 3px 9px !important;
+  border-radius: 8px;
+  border: 1px solid #ad8951 !important;
+  background: #0a1221de !important;
+  font-weight: 700;
+}
+.is-landscape-table .game-room-board-meta { top: 40.5% !important; }
+.is-landscape-table .game-room-pot {
+  background: linear-gradient(180deg, #132744, #071324) !important;
+  border: 1px solid #d2a964 !important;
+  box-shadow: inset 0 1px 0 #ffdda72f, 0 3px 8px #010614b0;
+}
+.is-landscape-table .game-room-community { top: 55% !important; }
+.is-landscape-table .game-room-hole-cards { left: 30% !important; }
+.is-landscape-table .game-room-action-bar { left: 40% !important; }
+.is-landscape-table .landscape-turn-clock {
+  bottom: -1px;
+  left: auto;
+  right: -2px;
+  border-color: #ffd680;
+  background: radial-gradient(circle at top, #493019, #130e10 65%);
+  font-variant-numeric: tabular-nums;
+}
+.is-landscape-table [data-plaque-side]:not([data-turn="true"]) [data-player-avatar] {
+  border-color: #b5c3db !important;
+  box-shadow: 0 0 0 1px #09172d, 0 2px 7px #04070b !important;
+}
+.landscape-player-plaque {
+  border-color: #8396b780;
+  border-radius: 7px 20px 20px 7px;
+  background: linear-gradient(155deg, #192c4b, #091226 70%);
+  box-shadow: inset 0 1px #a4b8d93b, 0 3px 10px #0009;
+}
+.landscape-player-plaque:has(.landscape-pocket-marker) { padding-right: 27px; }
+.landscape-pocket-marker {
+  display: flex;
+  position: absolute;
+  right: 7px;
+  bottom: 9px;
+  gap: 2px;
+}
+.landscape-pocket-marker i {
+  width: 8px;
+  height: 14px;
+  border: 1px solid #af8d50;
+  border-radius: 2px;
+  background: repeating-linear-gradient(135deg, #1f3b60 0 2px, #10213c 2px 4px);
+}
+@container (min-width: 690px) {
+  .is-landscape-table [data-table-player] { --game-player-scale: .94; }
+  .landscape-player-plaque { width: 112px; }
+}
+@container (min-width: 950px) and (min-height: 460px) {
+  .is-landscape-table [data-table-player] { --game-player-scale: 1.1; }
+}
+@container (max-width: 640px) {
+  .landscape-player-plaque { width: 88px; }
+  .landscape-player-plaque:has(.landscape-pocket-marker) { padding-right: 21px; }
+  .landscape-pocket-marker { right: 5px; gap: 1px; }
+  .landscape-pocket-marker i { width: 6px; height: 11px; }
+  .landscape-player-name { font-size: 13px; }
+  .landscape-room-heading .poker-current-mode { padding-inline: 8px; }
+}
+
+.landscape-player-plaque {
+  border-radius: 8px 22px 22px 8px;
+  border-color: #92a3bf9e;
+  background: linear-gradient(160deg, #233651, #0c172a 63%, #080f1e);
+}
+.landscape-player-title {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: linear-gradient(#4b361c, #22190e 65%);
+  box-shadow: inset 0 0 0 1px #f8cc6c29, 0 2px 4px #000b;
+}
+.landscape-player-title > span { font-size: 8px; }
+.landscape-player-plaque:has(.landscape-pocket-marker) { padding-right: 41px; }
+.landscape-pocket-marker {
+  right: 6px;
+  bottom: 7px;
+  gap: 0;
+}
+.landscape-pocket-marker > div {
+  border: 1px solid #cb9d58;
+  box-shadow: 0 1px 4px #0008 !important;
+}
+.landscape-pocket-marker > div + div { margin-left: -4px; }
+.landscape-revealed-cards {
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  z-index: 8;
+  display: flex;
+  gap: 4px;
+  pointer-events: none;
+  transform: translateX(-36%);
+  animation: landscape-reveal .28s ease-out both;
+}
+.landscape-revealed-cards > div {
+  border: 1px solid #f4d391;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px #000b, 0 0 6px #f3c67573 !important;
+}
+@keyframes landscape-reveal {
+  from { opacity: 0; scale: .75; }
+  to { opacity: 1; scale: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .landscape-revealed-cards { animation: none; } }
+.is-landscape-table .game-room-action-bar .action-btn {
+  background: linear-gradient(180deg, #286fbe 0%, #173d91 47%, #102252 100%) !important;
+  border: 1px solid #e2b96c !important;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px #1a2349, inset 0 3px 5px #ffffff39, 0 3px 6px #000a !important;
+  color: #fff0cf;
+}
+.is-landscape-table .game-room-action-bar .action-btn:first-child {
+  background: linear-gradient(180deg, #b73742, #721925 55%, #350c17) !important;
+}
+.is-landscape-table .game-room-action-bar .action-btn:last-child {
+  background: linear-gradient(180deg, #bb833b, #805119 53%, #432909) !important;
+}
+@container (max-width: 640px) {
+  .landscape-player-plaque { width: 98px; }
+  .landscape-player-plaque:has(.landscape-pocket-marker) { padding-right: 32px; }
+  .landscape-pocket-marker {
+    right: 5px;
+    transform: scale(.78);
+    transform-origin: right bottom;
+  }
+  .landscape-revealed-cards {
+    zoom: .8;
+    bottom: 2px;
+  }
+}
+
+.landscape-card-face {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid #b1a89a;
+  border-radius: 6px;
+  color: #141824;
+  background: linear-gradient(152deg, #fffefa, #ede6da);
+  box-shadow: inset 0 0 0 1px #fff8, 0 3px 6px #01051aab;
+  user-select: none;
+}
+.landscape-card-face.is-red { color: #ac1729; }
+.landscape-card-rank {
+  position: absolute;
+  left: 9%;
+  top: 6%;
+  font: 900 var(--table-rank-size)/.95 system-ui, sans-serif;
+  letter-spacing: -.09em;
+}
+.landscape-card-suit {
+  position: absolute;
+  right: 8%;
+  bottom: 5%;
+  font: 700 var(--table-suit-size)/1 Georgia, serif;
+}
+.landscape-revealed-cards {
+  bottom: 5px;
+  left: calc(100% - 10px);
+  transform: none;
+  animation: none;
+  gap: 3px;
+}
+@container (max-width: 640px) {
+  .landscape-revealed-cards { zoom: .9; }
+}
+
+/* A small increase over the original landscape card sizes. */
+.is-landscape-table .game-room-community {
+  top: 55% !important;
+  transform: translate(-50%, -50%) scale(1.02) !important;
+}
+.is-landscape-table .game-room-hole-cards-inner { transform: scale(.95); }
+@container (max-width: 760px) or (max-height: 365px) {
+  .is-landscape-table .game-room-community {
+    transform: translate(-50%, -50%) scale(.89) !important;
+  }
+  .is-landscape-table .game-room-hole-cards-inner { transform: scale(.82); }
+}
+
+.landscape-deal-origin {
+  position: absolute;
+  left: 50%;
+  top: 29%;
+  width: 1px;
+  height: 1px;
+}
+.landscape-deal-card {
+  position: absolute;
+  z-index: 26;
+  width: 30px;
+  height: 42px;
+  pointer-events: none;
+  opacity: 0;
+  border: 1px solid #d5ad68;
+  border-radius: 4px;
+  background: #291826 var(--landscape-deal-back) center / 100% 100%;
+  box-shadow: 0 3px 7px #0008;
+  will-change: transform, opacity;
+}
+[data-dealing="true"] .game-room-hole-cards-inner,
+[data-dealing="true"] .landscape-pocket-marker { opacity: 0; }
+.landscape-card-face {
+  border-color: #c5ae83;
+  background: repeating-linear-gradient(127deg, #7e67360a 0 1px, transparent 1px 3px),
+    linear-gradient(155deg, #fffdf3 0%, #f5ebd7 68%, #e9dcc0 100%);
+  box-shadow: inset 0 0 0 1px #fff9, inset 0 -2px 4px #8356251a, 0 4px 8px #020819aa;
+}
+.landscape-card-suit { text-shadow: 0 1px #fff9; }
+@media (prefers-reduced-motion: reduce) {
+  .is-landscape-table .game-room-community-card > div { transition: none !important; }
+}

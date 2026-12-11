@@ -8,6 +8,8 @@ import { TITLE_TYPE_STYLE, HERO_SEASONS, HEROES } from '../data/heroes';
 import { useAppearance } from '../context/AppearanceContext';
 import AppearancePanel from '../components/AppearancePanel';
 import SeatInteractions from '../components/SeatInteractions';
+import { LandscapeScenery, FullscreenControl, HoleCardDeal, landscapeSeats } from '../components/LandscapeTable';
+import { DEAL_FLIGHT_MS, dealCardTo } from '../helpers/dealerAnimation';
 import { modeLabel, RoomModeSettings, ModeVoteNotice, ModeSettlement, SquidIcons } from '../components/GameModes';
 
 // ── Speech synthesis: pre-load voices for mobile (Huawei/Android) ──
@@ -131,7 +133,10 @@ function getBlindLabel(playerIndex, dealerIndex, numPlayers) {
 }
 
 // ── Community cards with flip animation ────────────────────────
-function CommunityCards({ cards }) {
+function CommunityCards({ cards, deckId, dealerRoot }) {
+  const boardRef = useRef(null);
+  const [landed, setLanded] = useState([]);
+  const cancelFlights = useRef(new Set());
   const [revealed, setRevealed] = useState([]);
   const prevLen = useRef(0);
   const revealTimersRef = useRef(new Set());
@@ -143,12 +148,29 @@ function CommunityCards({ cards }) {
       revealGenerationRef.current += 1;
       revealTimersRef.current.forEach(timerId => clearTimeout(timerId));
       revealTimersRef.current.clear();
+      cancelFlights.current.forEach(cancel => cancel());
+      cancelFlights.current.clear();
+      setLanded([]);
       setRevealed([]);
     }
     if (newLen > prevLen.current) {
       const generation = revealGenerationRef.current;
+      const slots = boardRef.current?.children;
+      const fromDealer = dealerRoot?.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       for (let i = prevLen.current; i < newLen; i++) {
-        const delay = (i - prevLen.current) * 700;
+        const pass = i - prevLen.current;
+        const flightDelay = pass * 155;
+        if (fromDealer) {
+          const cancel = dealCardTo(dealerRoot.current, slots?.[i], flightDelay);
+          if (cancel) cancelFlights.current.add(cancel);
+          const landTimer = setTimeout(() => {
+            revealTimersRef.current.delete(landTimer);
+            if (cancel) cancelFlights.current.delete(cancel);
+            if (revealGenerationRef.current === generation) setLanded(items => [...items, i]);
+          }, flightDelay + DEAL_FLIGHT_MS);
+          revealTimersRef.current.add(landTimer);
+        }
+        const delay = fromDealer ? flightDelay + DEAL_FLIGHT_MS + 55 : pass * 700;
         const timerId = setTimeout(() => {
           revealTimersRef.current.delete(timerId);
           if (revealGenerationRef.current !== generation) return;
@@ -158,16 +180,18 @@ function CommunityCards({ cards }) {
       }
     }
     prevLen.current = newLen;
-  }, [cards.length]);
+  }, [cards.length, dealerRoot]);
 
   useEffect(() => () => {
     revealGenerationRef.current += 1;
     revealTimersRef.current.forEach(timerId => clearTimeout(timerId));
     revealTimersRef.current.clear();
+    cancelFlights.current.forEach(cancel => cancel());
+    cancelFlights.current.clear();
   }, []);
 
   return (
-    <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+    <div ref={boardRef} style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
       {Array.from({ length: 5 }).map((_, i) => {
         const isFlipped = revealed.includes(i);
         const card = cards[i] || null;
@@ -181,7 +205,9 @@ function CommunityCards({ cards }) {
           );
         }
         return (
-          <div key={i} style={{ position: 'relative', width: 50, height: 70, perspective: 300, flexShrink: 0 }}>
+          <div key={i} className="game-room-community-card" data-flipped={isFlipped}
+            style={{ position: 'relative', width: 50, height: 70, perspective: 300, flexShrink: 0,
+              visibility: dealerRoot && !isFlipped && !landed.includes(i) ? 'hidden' : 'visible' }}>
             <div style={{
               position: 'absolute', inset: 0,
               transition: 'transform 0.55s ease',
@@ -189,7 +215,7 @@ function CommunityCards({ cards }) {
               transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
               backfaceVisibility: 'hidden',
             }}>
-              <Card card="hidden" size="md" />
+              <Card card="hidden" size="md" deckId={deckId} />
             </div>
             <div style={{
               position: 'absolute', inset: 0,
@@ -198,7 +224,7 @@ function CommunityCards({ cards }) {
               transform: isFlipped ? 'rotateY(0deg)' : 'rotateY(-180deg)',
               backfaceVisibility: 'hidden',
             }}>
-              {card ? <Card card={card} size="md" /> : null}
+              {card ? <Card card={card} size="md" deckId={deckId} /> : null}
             </div>
           </div>
         );
@@ -224,6 +250,7 @@ export default function GameRoom() {
   const [raiseInputValue, setRaiseInputValue] = useState('');
   const [raiseError, setRaiseError] = useState('');
   const [showRaise, setShowRaise] = useState(false);
+  const [dealOrder, setDealOrder] = useState(null);
   const [showScoreboard, setShowScoreboard] = useState(false);
   const [showAppearance, setShowAppearance] = useState(false);
   const appearance = useAppearance();
@@ -445,6 +472,11 @@ export default function GameRoom() {
       clearQueuedPreAction();
       clearPendingAction();
       setRoom(r);
+      if (r.settings?.tableUI === 'landscape') {
+        const cut = (r.dealerIndex ?? 0) + 1;
+        setDealOrder([...r.players.slice(cut), ...r.players.slice(0, cut)]
+          .filter(p => p.holeCards?.length === 2).map(p => p.socketId));
+      }
       setMessage('新一局开始！');
       setShowRaise(false);
       setSettlementData(null);
@@ -665,18 +697,21 @@ export default function GameRoom() {
     showdown: '摊牌',
   };
 
+  const landscape = room.settings.tableUI === 'landscape';
+  const tableDeckId = landscape && appearance.deck.id === 'legacy' ? 'landscape' : undefined;
+
   return (
-    <div className="game-room-shell">
+    <div className={'game-room-shell' + (landscape ? ' is-landscape-table' : '')}>
       <div className="game-room-stage" ref={interactionRoot}>
 
         {/* ── Background image (full screen) ── */}
-        <img src={themeConfig.img} alt="" style={{
+        {landscape ? <LandscapeScenery /> : <img src={themeConfig.img} alt="" style={{
           position: 'absolute', top: 0, left: 0,
           width: '100%', height: '100%',
           objectFit: 'cover', objectPosition: 'top center',
           zIndex: 0,
           ...themeConfig.style,
-        }} />
+        }} />}
         {/* Dark gradient at bottom so action buttons remain readable */}
         <div style={{
           position: 'absolute', left: 0, right: 0, bottom: 0, height: '38%',
@@ -690,20 +725,21 @@ export default function GameRoom() {
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           padding: '0 14px',
         }}>
-          <button onClick={() => navigate('/')} style={{ color: 'rgba(240,208,96,0.85)', fontSize: 13, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
-            ← 大厅
+          <button className={landscape ? 'landscape-leave-button' : undefined} onClick={() => navigate('/')} style={{ color: 'rgba(240,208,96,0.85)', fontSize: 13, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+            {landscape ? "← 离场" : "← 大厅"}
           </button>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+          <div className={landscape ? "landscape-room-heading" : undefined} style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
             <span className="game-room-code">{roomId}</span>
             <span className="poker-current-mode">
               {modeLabel(room.settings.gameMode)}
               {room.settings.gameMode?.kind === 'squid' && ' 🤖 ' + (room.squidRound?.distributed || 0) + '/' + room.settings.gameMode.count}
             </span>
             <span className="game-room-phase">
-              {phaseLabelMap[room.phase]}
+              {room.phase === 'settlement' ? '结算' : phaseLabelMap[room.phase]}
             </span>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
+            {landscape && <FullscreenControl root={interactionRoot} />}
             <button onClick={() => { setShowHistory(true); socket.emit('getHandHistory', { roomId }); }} style={{ color: 'rgba(240,208,96,0.8)', fontSize: 15, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
               📜
             </button>
@@ -743,11 +779,13 @@ export default function GameRoom() {
               position: 'absolute', top: '47%', left: '50%', transform: 'translate(-50%, -50%)',
               zIndex: 5,
             }}>
-              <CommunityCards cards={communityCardsToDisplay} />
+              <CommunityCards cards={communityCardsToDisplay} deckId={tableDeckId} dealerRoot={landscape ? interactionRoot : undefined} />
             </div>
 
             {/* Player avatars — zIndex 20 so SpeechBubbles (z:50) render above hole cards */}
             <PokerTable
+              landscape={landscape}
+              deckId={tableDeckId}
               room={room}
               mySocketId={mySocketId}
               timerInfo={timerInfo}
@@ -773,7 +811,7 @@ export default function GameRoom() {
               }}>
                 <div className="game-room-hole-cards-inner">
                   {me.holeCards.map((card, i) => (
-                    <Card key={i} card={card} size="md" />
+                    <Card key={i} card={card} size="md" deckId={tableDeckId} />
                   ))}
                 </div>
               </div>
@@ -781,7 +819,7 @@ export default function GameRoom() {
 
             {/* Floating message */}
             {message && (
-              <div style={{
+              <div className="game-room-table-message" style={{
                 position: 'absolute',
                 bottom: hasMyCards
                   ? 'calc(var(--game-hole-bottom) + 92px)'
@@ -890,6 +928,12 @@ export default function GameRoom() {
           </div>
         )}
 
+        {landscape && room.phase !== 'waiting' && (
+          <div className="landscape-table-tools">
+            <button type="button" onClick={() => setShowTauntPicker(true)}>互动</button>
+          </div>
+        )}
+
         {/* ── Action area (always pinned to the bottom) ── */}
         <div className="game-room-action-bar" aria-busy={!!pendingAction} style={{
           position: 'absolute', bottom: 0, left: 0, right: 0, height: 'var(--game-action-height)', zIndex: 30,
@@ -990,6 +1034,15 @@ export default function GameRoom() {
                   : showRaise ? '确认' : '加注'}
               </button>
             </>
+          ) : landscape && canChoosePreAction ? (
+            <div className="landscape-action-wait">
+              <span>等待 {currentPlayer ? playerDisplayName(currentPlayer) : '其他玩家'}{countdown > 0 ? ' · ' + countdown + 's' : ''}</span>
+              <div className="landscape-action-wait-buttons">
+                {['弃牌', canCheck ? '过牌' : '跟注', '加注'].map(label => (
+                  <button type="button" key={label} className="action-btn" disabled>{label}</button>
+                ))}
+              </div>
+            </div>
           ) : (
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
               {/* Spectator indicator for mid-game joiners */}
@@ -1163,6 +1216,7 @@ export default function GameRoom() {
         `}</style>
 
         {isSettlementPhase && !settlementData?.modeResult && <WinnerPopup settlementData={settlementData} />}
+        {landscape && <HoleCardDeal root={interactionRoot} order={dealOrder} mySocketId={mySocketId} />}
         <ModeSettlement root={interactionRoot} settlementData={settlementData} />
         <ModeVoteNotice room={room} mySocketId={mySocketId} />
 
@@ -1223,13 +1277,13 @@ const presetBtn = {
 };
 
 // ── Poker table: only player avatars, no CSS oval ──────────────
-function PokerTable({ room, mySocketId, timerInfo, countdown, isMyTurn, onExtendTime, tauntBubbles, onMyAvatarClick, onOtherAvatarClick, actionBadges, raisePopups, theme, settlementData, cardReveals }) {
+function PokerTable({ landscape, deckId, room, mySocketId, timerInfo, countdown, isMyTurn, onExtendTime, tauntBubbles, onMyAvatarClick, onOtherAvatarClick, actionBadges, raisePopups, theme, settlementData, cardReveals }) {
   const n = room.players.length;
   const myIdx = room.players.findIndex(p => p.socketId === mySocketId);
   const orderedPlayers = myIdx >= 0
     ? [...room.players.slice(myIdx), ...room.players.slice(0, myIdx)]
     : room.players;
-  const seats = getSeatPositions(orderedPlayers.length);
+  const seats = landscape ? landscapeSeats(orderedPlayers.length) : getSeatPositions(orderedPlayers.length);
   const squidCounts = new Map(room.squidRound?.entries.map(row => [row.nickname, row.count]));
 
   return (
@@ -1244,12 +1298,14 @@ function PokerTable({ room, mySocketId, timerInfo, countdown, isMyTurn, onExtend
           <AvatarTimer
             key={player.socketId}
             player={player}
+            deckId={deckId}
+            plaqueSide={landscape ? "right" : undefined}
             squidCount={squidCounts.get(player.nickname)}
             squidAlign={pos.x > 65 ? "left" : "right"}
             isMe={isMe}
             posStyle={{
               position: 'absolute',
-              left: `${pos.x}%`, top: isMe ? `calc(${pos.y}% - 24px)` : `${pos.y}%`,
+              left: `${pos.x}%`, top: isMe && !landscape ? `calc(${pos.y}% - 24px)` : `${pos.y}%`,
               transform: 'translate(-50%, -50%) scale(var(--game-player-scale))',
             }}
             isCurrentTurn={isThisPlayersTurn}
@@ -1275,7 +1331,7 @@ function PokerTable({ room, mySocketId, timerInfo, countdown, isMyTurn, onExtend
 }
 
 // ── Avatar with timer ring ─────────────────────────────────────
-function AvatarTimer({ player, squidCount, squidAlign, isMe, posStyle, isCurrentTurn, posLabel, blindLabel, avatarIdx, timerInfo, countdown, isMyTurn, onExtendTime, bubble, onAvatarClick, actionBadge, raisePopup, theme, settlementResult, revealedCards }) {
+function AvatarTimer({ player, deckId, plaqueSide, squidCount, squidAlign, isMe, posStyle, isCurrentTurn, posLabel, blindLabel, avatarIdx, timerInfo, countdown, isMyTurn, onExtendTime, bubble, onAvatarClick, actionBadge, raisePopup, theme, settlementResult, revealedCards }) {
   const CIRCUMFERENCE = 2 * Math.PI * 20;
   const duration = timerInfo?.duration || 20;
   const dashOffset = CIRCUMFERENCE * (1 - (isCurrentTurn && countdown > 0 ? countdown / duration : 0));
@@ -1307,13 +1363,13 @@ function AvatarTimer({ player, squidCount, squidAlign, isMe, posStyle, isCurrent
   const isSettlementWinner = settlementDelta > 0;
 
   return (
-    <div style={posStyle} data-table-player>
+    <div style={posStyle} data-table-player data-plaque-side={plaqueSide} data-turn={isCurrentTurn || undefined}>
       <div style={{
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5,
         opacity: isGrayed ? 0.32 : 1,
         filter: isGrayed ? 'grayscale(1)' : isCurrentTurn ? 'drop-shadow(0 0 10px rgba(212,175,55,0.85))' : 'none',
       }}>
-        <div className="game-room-player-stats">
+        {!plaqueSide && <div className="game-room-player-stats">
           <span className="game-room-player-chips">{player.chips}</span>
           {player.bet > 0 && (
             <span className="game-room-player-bet">下注 {player.bet}</span>
@@ -1321,7 +1377,7 @@ function AvatarTimer({ player, squidCount, squidAlign, isMe, posStyle, isCurrent
           {isFolded && <span className="game-room-player-folded">弃牌</span>}
           {player.status === 'spectating' && <span className="game-room-player-state">观战</span>}
           {player.disconnected && player.status !== 'spectating' && <span className="game-room-player-state">断线</span>}
-        </div>
+        </div>}
 
         {/* Avatar + ring */}
         <div style={{
@@ -1335,6 +1391,28 @@ function AvatarTimer({ player, squidCount, squidAlign, isMe, posStyle, isCurrent
           {raisePopup && <RaisePopup popup={raisePopup} theme={theme} key={raisePopup.key} />}
           {!bubble && !raisePopup && actionBadge && <ActionBadge badge={actionBadge} />}
           {isAllin && !actionBadge && !bubble && !raisePopup && <AllInBadge theme={theme} />}
+
+          {plaqueSide && (
+            <div className="landscape-player-plaque">
+              <span className="landscape-player-title">
+                <span aria-hidden="true">◆</span> {(player.heroId && (hero.badge || hero.title)) || '第 ' + (player.seatIndex + 1) + ' 席'}
+              </span>
+              <span className="landscape-player-name" title={playerDisplayName(player)}>{playerDisplayName(player)}</span>
+              <span className="game-room-player-chips">{player.chips.toLocaleString()}</span>
+              {!isFolded && !isMe && !settlementCardsVisible && player.holeCards?.length === 2 && (
+                <span className="landscape-pocket-marker" aria-label="两张未亮底牌">
+                  <Card card="hidden" size="pocket" deckId={deckId} />
+                  <Card card="hidden" size="pocket" deckId={deckId} />
+                </span>
+              )}
+              {(player.bet > 0 || isFolded || isGrayed) && (
+                <span className="landscape-player-activity">
+                  {player.disconnected ? '断线' : player.status === 'spectating' ? '观战' :
+                    isFolded ? '弃牌' : '下注 ' + player.bet.toLocaleString()}
+                </span>
+              )}
+            </div>
+          )}
 
           <div
             data-player-avatar={player.socketId}
@@ -1373,18 +1451,25 @@ function AvatarTimer({ player, squidCount, squidAlign, isMe, posStyle, isCurrent
             <div style={{
               position: 'absolute', inset: -6, width: sz + 12, height: sz + 12,
               pointerEvents: 'none',
-              animation: isLowTime ? 'pulse 0.5s infinite alternate' : 'none',
+              animation: isLowTime && !plaqueSide ? 'pulse 0.5s infinite alternate' : 'none',
             }}>
               <svg viewBox="0 0 48 48" width={sz + 12} height={sz + 12}>
                 <circle cx="24" cy="24" r="20" fill="none" stroke="rgba(255,255,255,0.13)" strokeWidth="3" />
                 <circle
                   cx="24" cy="24" r="20" fill="none"
-                  stroke={ringColor} strokeWidth="3.5"
+                  stroke={plaqueSide ? "#ffd978" : ringColor} strokeWidth="3.5"
                   strokeDasharray={CIRCUMFERENCE} strokeDashoffset={dashOffset}
                   strokeLinecap="round" transform="rotate(-90 24 24)"
                   style={{ transition: 'stroke-dashoffset 1s linear, stroke 0.5s ease' }}
                 />
               </svg>
+              {plaqueSide && <span className="landscape-turn-clock" aria-label={countdown + ' 秒'}>{countdown}</span>}
+            </div>
+          )}
+
+          {plaqueSide && settlementCardsVisible && (
+            <div className="landscape-revealed-cards" aria-label={playerDisplayName(player) + '亮牌'}>
+              {revealedCards.map((card, i) => <Card key={i} card={card} size="sm" deckId={deckId} />)}
             </div>
           )}
 
@@ -1412,13 +1497,13 @@ function AvatarTimer({ player, squidCount, squidAlign, isMe, posStyle, isCurrent
           )}
         </div>
 
-        <div className="game-room-avatar-identity">
+        {!plaqueSide && <div className="game-room-avatar-identity">
           {player.heroId && hero.badge && <span className="game-room-avatar-title">{hero.badge}</span>}
           <span className="game-room-avatar-name" title={playerDisplayName(player)}
             style={{ color: isFolded ? 'rgba(255,255,255,0.38)' : '#fff' }}>
             {playerDisplayName(player)}
           </span>
-        </div>
+        </div>}
 
         {settlementResult && (
           <div style={{
@@ -1439,11 +1524,11 @@ function AvatarTimer({ player, squidCount, squidAlign, isMe, posStyle, isCurrent
             </div>
             {settlementCardsVisible && (
               <>
-                <div style={{ display: 'flex', gap: 3 }}>
+                {!plaqueSide && <div style={{ display: 'flex', gap: 3 }}>
                   {revealedCards.map((card, i) => (
                     <Card key={i} card={card} size={isMe ? 'md' : 'sm'} />
                   ))}
-                </div>
+                </div>}
                 {settlementResult.handName && (
                   <div style={{
                     color: '#f0d060',
@@ -2489,10 +2574,12 @@ function SpeechBubble({ type, payload }) {
 function TauntPicker({ tab, onTabChange, onSend, onClose }) {
   return (
     <div
+      className="game-room-taunt-layer"
       style={{ position: 'absolute', inset: 0, zIndex: 60 }}
       onClick={onClose}
     >
       <div
+        className="game-room-taunt-panel"
         style={{
           position: 'absolute', bottom: 82, left: 0, right: 0,
           background: 'rgba(8,12,28,0.97)',

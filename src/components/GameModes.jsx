@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { socket } from '../context/SocketContext';
+import { centerInLayer } from '../helpers/tableCoordinates';
 import Card from './Card';
 
 const LABELS = { classic: '经典模式', sevenTwo: '27 偷鸡奖励', squid: '鱿鱼游戏' };
@@ -118,12 +119,8 @@ function playModeTransfers(root, result) {
   const avatars = new Map([...root.querySelectorAll('[data-player-nickname]')].map(node => [
     node.dataset.playerNickname, node,
   ]));
-  const bounds = layer.getBoundingClientRect();
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const centers = new Map([...avatars].map(([name, node]) => {
-    const box = node.getBoundingClientRect();
-    return [name, { x: box.left + box.width / 2 - bounds.left, y: box.top + box.height / 2 - bounds.top }];
-  }));
+  const centers = new Map([...avatars].map(([name, node]) => [name, centerInLayer(node, layer)]));
   const totals = new Map();
   function animate(point, label, css, frames, options) {
     const node = document.createElement('span');
